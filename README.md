@@ -6,9 +6,8 @@ through the **Data Manager** tab: upload a CSV → the analytics pipeline reruns
 isolated workspace → the results replace the published dataset → the dashboard
 refreshes.
 
-This file sits at the top of the shared **Elective4** folder. The application lives
-in `Elective4---Sentiment-Analysis\`; all commands below assume you have entered
-that project folder first.
+This file sits in the **project folder** (`Elective4---Sentiment-Analysis\`);
+all commands below assume you are in that folder.
 
 Built for **branch managers, operations staff, QA staff and chain owners**.
 The system is intended for **local use only** — there is no login or access control,
@@ -116,8 +115,14 @@ REVIEWLENS_DB_NAME      (default reviewlens)
 | `complaint_themes_branch` | Complaint themes per branch, with rate vs chain average |
 | `branch_priorities` | Ranked issues per branch |
 | `branch_summary` | Review counts and negative share per branch |
+| `complaint_themes_month` | Monthly theme mentions (complaints now have a time dimension) |
 | `dataset_meta` | The currently published dataset (source, timestamp, row counts) |
+| `dataset_metrics` | One metric snapshot per publish, for current-vs-previous comparison |
+| `review_flags` | QA review queue, persisted across app restarts |
 | `ingestion_log` | Append-only history of every publish |
+
+`predictions` also stores `confidence` and per-class probabilities so QA can see
+which disagreements were borderline.
 
 `setup_database.py` creates all of these from `schema.sql`. You can also import
 `schema.sql` manually: phpMyAdmin → select `reviewlens` → **Import** → choose
@@ -131,30 +136,37 @@ update it to force a refresh without restarting.
 
 ## 5. Using the dashboard
 
-Sidebar filters apply across Overview, Branch Explorer, Complaints and Review Explorer:
+Sidebar:
 
-- **Branch** (multi-select) and dependent **City**
-- **Date range** — min/max come from the published dataset, so they change automatically
-  when a new dataset is uploaded. If you had an old selection, click **Reset all filters**.
-- **Sentiment label** and **Star rating**
-- **Hide branches with fewer than 30 reviews**
-- **Reset all filters**
+- **I am a** — pick *Chain owner*, *Operations*, *Branch manager* or *QA staff*. The
+  tabs are reordered so your most useful one opens first. Branch managers also get a
+  **My branch** bookmark that drives every tab.
+- **Find a branch** — type to narrow the **Branch** multi-select; **City** depends on it.
+- **Date range** — min/max come from the published dataset. Selecting a new dataset
+  resets the range automatically; you can also click **Reset all filters**.
+- **Sentiment label**, **Star rating**, **Hide branches with < 30 reviews**.
+- **Glossary / help** — definitions of sentiment label, complaint, lift and usable branch.
 
-Tabs and their main audience:
+Tabs:
 
-1. **Overview** (owners) — KPI cards, sentiment donut, monthly trend, rating
-   distribution, multi-colour word cloud, top complaint terms, volume-coloured
-   treemap, chain-at-a-glance metrics, exportable best/worst branch tables.
+1. **Overview** (owners) — KPI cards with **vs previous period** deltas, sentiment
+   donut, monthly trend, rating distribution, multi-colour word cloud, top complaint
+   terms, volume-coloured treemap, chain-at-a-glance metrics, exportable best/worst
+   branch tables and a downloadable one-page executive summary.
 2. **Branch Explorer** (managers / operations) — branch scorecard, branch × issue
-   heatmap, negative share vs chain average, single-branch deep dive with vs-chain
-   deltas, recent negative reviews and per-branch CSV exports.
-3. **Complaints** (operations) — theme mix, monthly complaint trend, priority matrix
-   and branch priority table.
-4. **Review Explorer** (QA) — search, with modes for *all reviews*, *label
-   disagreements*, *rider-related* and *short reviews*; label vs model columns; CSV export.
+   heatmap (click a cell to jump to that branch), negative share by branch with
+   printed labels, city roll-up, branch deep dive with threshold alert, vs-chain
+   deltas, recent negative reviews and full branch report download.
+3. **Complaints** (operations) — theme mix, monthly complaint trend, **theme trend
+   over time**, priority matrix, branch priority table and an **action priority list**
+   with a recommended action per branch (all exportable).
+4. **Review Explorer** (QA) — modes for *all reviews*, *label disagreements*,
+   *rider-related*, *short reviews*; model label and **confidence**; display-only and
+   full-fidelity CSV exports; **flag a review for the QA queue**.
 5. **Quality & Model** (QA / analysts) — data-completeness checks, label/model
-   agreement, confusion matrix, per-class scores, disagreement export by branch,
-   CV leaderboard and selected model. The weak Neutral class is reported honestly.
+   agreement, low-confidence disagreements, per-branch confusion matrix, persistent
+   QA review queue, **dataset version comparison**, disagreement export, CV leaderboard.
+   The weak Neutral class is reported honestly.
 6. **Data Manager** (admin) — publish status, new-dataset upload, restore, history.
 
 ---
@@ -170,8 +182,10 @@ In **Data Manager**:
 3. Wait about 1–3 minutes. The pipeline re-filters Jollibee reviews, rebuilds labels,
    retrains/selects the sentiment model, recomputes complaint themes and publishes
    every table to MySQL in one transaction.
-4. The dashboard reruns with the new dataset; source name and timestamp appear in
-   the sidebar and in the history table.
+4. The dashboard reruns with the new dataset; the date range resets to the new
+   dataset's bounds, and the source name and timestamp appear in the sidebar and
+   in the history table. Each publish also stores a metric snapshot so you can
+   compare it with the previous dataset in Quality & Model.
 
 The original `data/raw/` and `output/` folders are **never modified** — processing
 happens in a temporary workspace under `%TEMP%\reviewlens_ingest`.
@@ -191,7 +205,7 @@ To return to the bundled results, use **Restore bundled dataset** in Data Manage
 | Launcher cannot find XAMPP | Set `XAMPP_HOME`, or start MySQL from the XAMPP Control Panel |
 | Upload rejected as "not a raw Foodpanda reviews CSV" | Upload the raw export with the columns in §6, not a processed CSV |
 | Old numbers after editing MySQL | Click **Rerun** in Streamlit; cached data is keyed on `dataset_meta.uploaded_at` |
-| Date picker shows a stale range | Click **Reset all filters** to pick up the new dataset's dates |
+| Date picker shows a stale range | Usually fixed automatically after an upload; otherwise click **Reset all filters** |
 | Port 8501 in use | Run with `--server.port 8502` |
 
 ---
@@ -210,5 +224,6 @@ All paths below are relative to `Elective4---Sentiment-Analysis\` unless noted.
 | `setup_database.py` | Creates the database and seeds it from `output/` (use `--force` to replace) |
 | `ingest.py` | Upload validation, isolated pipeline run, publish/restore |
 | `START_SYSTEM.bat` | Portable launcher (uses `.venv` or system Python; `XAMPP_HOME` override) |
-| `../sentiment_pipeline.py` | The existing analytics pipeline, reused unchanged |
+| `../sentiment_pipeline.py` | The analytics pipeline, extended with confidence scores and a monthly theme table |
+| `../output/06_complaints/complaint_themes_month.csv` | Generated monthly theme mix used by the trend chart |
 | `../requirements.txt` | Dependencies for the pipeline and dashboard |

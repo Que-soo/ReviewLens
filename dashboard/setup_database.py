@@ -28,6 +28,13 @@ def read(path: Path) -> pd.DataFrame:
     return pd.read_csv(path, encoding="utf-8-sig")
 
 
+def read_optional(path: Path, columns: list[str]) -> pd.DataFrame:
+    """Older output folders lack the monthly theme table."""
+    if not path.exists():
+        return pd.DataFrame(columns=columns)
+    return pd.read_csv(path, encoding="utf-8-sig")
+
+
 def collect_outputs(root: Path = config.OUTPUT_DIR) -> dict[str, pd.DataFrame]:
     return {
         "reviews": read(root / "02_dataset" / "jollibee_all.csv"),
@@ -38,6 +45,10 @@ def collect_outputs(root: Path = config.OUTPUT_DIR) -> dict[str, pd.DataFrame]:
         "complaint_themes_branch": read(root / "06_complaints" / "complaint_themes_branch.csv"),
         "branch_priorities": read(root / "06_complaints" / "branch_priorities.csv"),
         "branch_summary": read(root / "02_dataset" / "jollibee_branch_summary.csv"),
+        "complaint_themes_month": read_optional(
+            root / "06_complaints" / "complaint_themes_month.csv",
+            ["month", "theme", "theme_label", "n_hits", "n_complaints", "rate"],
+        ),
     }
 
 

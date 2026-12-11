@@ -156,6 +156,15 @@ with st.sidebar:
     note("For branch managers, operations, QA staff and chain owners")
 
     st.divider()
+    st.session_state.setdefault("rl_role", "Chain owner")
+    role = st.radio(
+        "I am a",
+        ["Chain owner", "Operations", "Branch manager", "QA staff"],
+        key="rl_role",
+        horizontal=True,
+    )
+
+    st.divider()
     st.subheader("Filters")
 
     st.session_state.setdefault("rl_branches", [])
@@ -164,11 +173,27 @@ with st.sidebar:
     st.session_state.setdefault("rl_sents", SENTIMENTS)
     st.session_state.setdefault("rl_ratings", [1, 2, 3, 4, 5])
     st.session_state.setdefault("rl_usable", False)
+    st.session_state.setdefault("rl_my_branch", all_branches[0])
+    st.session_state.setdefault("rl_focus", all_branches[0])
 
-    sel_branches = st.multiselect(
-        "Branch", all_branches, key="rl_branches", placeholder="All branches"
+    branch_query = st.text_input("Find a branch", placeholder="type part of a name")
+    kept = set(st.session_state["rl_branches"])
+    branch_options = (
+        sorted(kept | {b for b in all_branches if branch_query.lower() in b.lower()})
+        if branch_query else all_branches
     )
-    pool = reviews[reviews["Branch"].isin(sel_branches or all_branches)]
+    sel_branches = st.multiselect(
+        "Branch", branch_options, key="rl_branches", placeholder="All branches"
+    )
+    my_branch = st.session_state["rl_my_branch"]
+    if role == "Branch manager":
+        my_branch = st.selectbox("My branch (bookmark)", all_branches, key="rl_my_branch")
+        st.caption("Your bookmark drives every tab until you change role or reset.")
+
+    branches_in_view = ([my_branch] if role == "Branch manager"
+                        else (sel_branches or all_branches))
+
+    pool = reviews[reviews["Branch"].isin(branches_in_view)]
     city_options = sorted(pool["City"].dropna().unique())
     sel_cities = st.multiselect(
         "City", city_options, key="rl_cities", placeholder="All cities"
@@ -189,6 +214,20 @@ with st.sidebar:
         st.session_state["rl_usable"] = False
         st.rerun()
 
+    with st.expander("Glossary / help"):
+        st.markdown(
+            "**Sentiment label** — from the customer's star rating "
+            "(1–2 Negative, 3 Neutral, 4–5 Positive).\n\n"
+            "**Model** — what the text-only model predicted. Differences are *not* "
+            "automatically corrected.\n\n"
+            "**Complaint** — a negative review that is branch-attributable and comes "
+            "from a branch with at least 30 reviews.\n\n"
+            "**Lift** — how often an issue appears at a branch versus all branches "
+            "combined. Above 1.3× is marked as notable.\n\n"
+            "**Usable branch** — at least 30 reviews; low-volume branches are shown "
+            "but greyed out or hidden by the filter."
+        )
+
     st.divider()
     note("Database: `" + db.DB_NAME + "` on XAMPP MySQL • local access")
 
@@ -198,16 +237,26 @@ if isinstance(date_range, (tuple, list)) and len(date_range) == 2:
 else:
     start, end = dmin, dmax
 
-branches_in_view = sel_branches or all_branches
-view = reviews[
-    reviews["Branch"].isin(branches_in_view)
-    & reviews["City"].isin(sel_cities or city_options)
-    & reviews["review_date"].dt.date.between(start, end)
-    & reviews["sentiment"].isin(sel_sents or SENTIMENTS)
-    & reviews["rating"].isin(sel_ratings or [1, 2, 3, 4, 5])
-]
-if only_usable:
-    view = view[view["branch_usable"]]
+
+def apply_filters(frame, s, e, use_branches):
+    out = frame[
+        frame["Branch"].isin(use_branches)
+        & frame["City"].isin(sel_cities or city_options)
+        & frame["review_date"].dt.date.between(s, e)
+        & frame["sentiment"].isin(sel_sents or SENTIMENTS)
+        & frame["rating"].isin(sel_ratings or [1, 2, 3, 4, 5])
+    ]
+    if only_usable:
+        out = out[out["branch_usable"]]
+    return out
+
+
+view = apply_filters(reviews, start, end, branches_in_view)
+# Equal-length window immediately before the selected one, for real deltas.
+span_days = max((end - start).days + 1, 1)
+prev_end = start - timedelta(days=1)
+prev_start = prev_end - timedelta(days=span_days - 1)
+previous = apply_filters(reviews, prev_start, prev_end, branches_in_view)
 
 neg_view = view[view["sentiment"] == "Negative"]
 complaints = view[
@@ -215,11 +264,17 @@ complaints = view[
     & view["branch_attributable"]
     & view["branch_usable"]
 ]
+prev_neg = previous[previous["sentiment"] == "Negative"]
+prev_complaints = previous[
+    previous["sentiment"].eq("Negative")
+    & previous["branch_attributable"]
+    & previous["branch_usable"]
+]
 
 scope = (
-    "All branches"
-    if not sel_branches
-    else f"{len(sel_branches)} selected branch" + ("es" if len(sel_branches) != 1 else "")
+    f"My branch: {my_branch}" if role == "Branch manager" else
+    ("All branches" if not sel_branches else
+     f"{len(sel_branches)} selected branch" + ("es" if len(sel_branches) != 1 else ""))
 )
 
 st.title("Customer Sentiment at a Glance")
@@ -228,47 +283,52 @@ note(
     f"{meta.get('source_name', 'dataset')}"
 )
 
-tabs = st.tabs(
-    [
-        "Overview",
-        "Branch Explorer",
-        "Complaints",
-        "Review Explorer",
-        "Quality & Model",
-        "Data Manager",
-    ]
-)
+TAB_ORDERS = {
+    "Chain owner": ["Overview", "Branch Explorer", "Complaints", "Review Explorer",
+                    "Quality & Model", "Data Manager"],
+    "Operations": ["Complaints", "Branch Explorer", "Overview", "Review Explorer",
+                   "Quality & Model", "Data Manager"],
+    "Branch manager": ["Branch Explorer", "Overview", "Complaints", "Review Explorer",
+                       "Quality & Model", "Data Manager"],
+    "QA staff": ["Review Explorer", "Quality & Model", "Complaints", "Branch Explorer",
+                 "Overview", "Data Manager"],
+}
+ordered_tabs = TAB_ORDERS[role]
+tabs = st.tabs(ordered_tabs)
+tab_overview = tabs[ordered_tabs.index("Overview")]
+tab_branches = tabs[ordered_tabs.index("Branch Explorer")]
+tab_complaints = tabs[ordered_tabs.index("Complaints")]
+tab_reviews = tabs[ordered_tabs.index("Review Explorer")]
+tab_quality = tabs[ordered_tabs.index("Quality & Model")]
+tab_data = tabs[ordered_tabs.index("Data Manager")]
 
 # ================================================================== 1. OVERVIEW
-with tabs[0]:
+with tab_overview:
     if view.empty:
         st.info("No reviews match the current filters. Try resetting them.")
     else:
+        prev_share = (len(prev_neg) / len(previous)) if len(previous) else float("nan")
+        prev_rating = previous["rating"].mean() if len(previous) else float("nan")
         c1, c2, c3, c4 = st.columns(4)
         with c1:
-            kpi("Reviews in view", f"{len(view):,}", f"{view['Branch'].nunique()} branches")
+            change = len(view) - len(previous)
+            kpi(
+                "Reviews in view", f"{len(view):,}",
+                f"{view['Branch'].nunique()} branches · {change:+,} vs previous period",
+            )
         with c2:
             neg_share = len(neg_view) / len(view)
-            kpi(
-                "Negative share",
-                f"{neg_share:.1%}",
-                f"{len(neg_view):,} negative reviews",
-                RED,
-            )
+            delta = "" if np.isnan(prev_share) else f"{(neg_share - prev_share) * 100:+.1f} pts vs previous period"
+            kpi("Negative share", f"{neg_share:.1%}",
+                f"{len(neg_view):,} negative reviews · {delta}", RED)
         with c3:
-            kpi(
-                "Average rating",
-                f"{view['rating'].mean():.2f} ★",
-                f"of 5 · {len(view):,} ratings",
-                AMBER,
-            )
+            delta = "" if np.isnan(prev_rating) else f"{view['rating'].mean() - prev_rating:+.2f} vs previous period"
+            kpi("Average rating", f"{view['rating'].mean():.2f} ★",
+                f"of 5 · {delta}", AMBER)
         with c4:
-            kpi(
-                "Branch complaints",
-                f"{len(complaints):,}",
-                "negative, not rider-related",
-                TEAL,
-            )
+            change = len(complaints) - len(prev_complaints)
+            kpi("Branch complaints", f"{len(complaints):,}",
+                f"negative, not rider-related · {change:+,} vs previous period", TEAL)
 
         st.divider()
         left, right = st.columns([1, 2.2])
@@ -459,8 +519,47 @@ with tabs[0]:
                         "text/csv",
                     )
 
+        st.divider()
+        st.subheader("Executive summary (export)")
+        note("One-page briefing for owners, generated from the current filters.")
+        top_themes = (
+            data["complaint_themes_branch"].groupby("theme_label")["n_hits"].sum()
+            .sort_values(ascending=False).head(3)
+        )
+        worst_branch = ext.sort_values("Negative %", ascending=False).head(1)
+        best_branch = ext.sort_values("Negative %").head(1)
+        lines = [
+            "# ReviewLens — Executive Summary",
+            "",
+            f"- Scope: {scope}",
+            f"- Period: {start:%b %d, %Y} – {end:%b %d, %Y} ({span_days} days)",
+            f"- Dataset: {meta.get('source_name', '—')} (published {meta.get('uploaded_at', '—')})",
+            "",
+            "## Headline metrics",
+            f"- Reviews: {len(view):,} ({len(view) - len(previous):+,} vs previous period)",
+            f"- Negative share: {len(neg_view) / len(view):.1%}",
+            f"- Average rating: {view['rating'].mean():.2f} ★",
+            f"- Branch complaints: {len(complaints):,} ({len(complaints) - len(prev_complaints):+,} vs previous period)",
+            "",
+            "## Branch extremes",
+            f"- Needs attention: {worst_branch['Branch'].iat[0]} "
+            f"({worst_branch['Negative %'].iat[0]:.1%} negative)" if not worst_branch.empty else "- Needs attention: n/a",
+            f"- Best performer: {best_branch['Branch'].iat[0]} "
+            f"({best_branch['Negative %'].iat[0]:.1%} negative)" if not best_branch.empty else "- Best performer: n/a",
+            "",
+            "## Top complaint themes",
+        ]
+        lines += [f"- {theme}: {int(n):,} mentions" for theme, n in top_themes.items()]
+        lines += ["", "Generated by ReviewLens from MySQL-published data."]
+        st.download_button(
+            "Download executive summary (.md)",
+            "\n".join(lines).encode("utf-8"),
+            "reviewlens_executive_summary.md",
+            "text/markdown",
+        )
+
 # ================================================================== 2. BRANCHES
-with tabs[1]:
+with tab_branches:
     st.subheader("Branch scorecard")
     note("Sorted by negative share. Complaints exclude rider-blamed and low-volume branches.")
     score = (
@@ -557,8 +656,16 @@ with tabs[1]:
         )
         fig.update_yaxes(autorange="reversed")
         fig.update_xaxes(side="top", showgrid=False)
-        st.plotly_chart(style_fig(fig, max(320, 30 * len(branch_order) + 110)),
-                        width="stretch")
+        focus_options = [b for b in branches_in_view if b in set(view["Branch"])]
+        selected = st.plotly_chart(
+            style_fig(fig, max(320, 30 * len(branch_order) + 110)),
+            on_select="rerun", selection_mode="points", width="stretch",
+        )
+        points = getattr(getattr(selected, "selection", None), "points", [])
+        if points:
+            picked = points[0].get("y")
+            if picked in focus_options:
+                st.session_state["rl_focus"] = picked
 
     st.divider()
     st.subheader("Negative share by branch")
@@ -574,16 +681,41 @@ with tabs[1]:
             labels={"pct_negative": "Negative share", "Branch": ""},
         )
         fig.update_traces(
+            text=bs["pct_negative"].map(lambda v: f"{v:.0%}"),
+            textposition="outside",
             hovertemplate="<b>%{y}</b><br>%{x:.1%} negative (%{customdata[0]} of "
-                          "%{customdata[1]})<extra></extra>"
+                          "%{customdata[1]})<extra></extra>",
         )
         fig.add_vline(
             x=chain_neg, line_color=SLATE, line_width=1.5,
             annotation_text=f"Chain average {chain_neg:.1%}",
             annotation_position="bottom right", annotation_font_color=SLATE,
         )
-        fig.update_xaxes(tickformat=".0%", range=[0, max(0.75, bs["pct_negative"].max() + 0.05)])
+        fig.update_xaxes(tickformat=".0%", range=[0, max(0.85, bs["pct_negative"].max() + 0.10)])
         st.plotly_chart(style_fig(fig, bar_height(len(bs))), width="stretch")
+
+    st.subheader("City roll-up")
+    note("Negative share by city. Counts are all reviews in the current view.")
+    city_score = (
+        view.groupby("City")
+        .agg(Reviews=("uuid", "size"),
+             **{"Negative %": ("sentiment", lambda s: (s == "Negative").mean())})
+        .reset_index().sort_values("Negative %", ascending=False)
+    )
+    if not city_score.empty:
+        fig = px.bar(
+            city_score, x="City", y="Negative %", text="Reviews",
+            custom_data=["Reviews"],
+            labels={"City": "", "Negative %": "Negative share"},
+        )
+        fig.update_traces(
+            marker_color=BLUE,
+            texttemplate="%{text:,}",
+            hovertemplate="<b>%{x}</b><br>%{y:.1%} negative (%{customdata[0]:,} reviews)"
+                          "<extra></extra>",
+        )
+        fig.update_yaxes(tickformat=".0%", range=[0, 1])
+        st.plotly_chart(style_fig(fig, 330), width="stretch")
 
     st.divider()
     st.subheader("Single branch deep dive")
@@ -607,6 +739,20 @@ with tabs[1]:
             f"{fv['rating'].mean() - chain_rating:+.2f} vs chain",
         )
         m4.metric("Complaints", f"{len(complaints[complaints['Branch'] == focus]):,}")
+
+        threshold = st.slider(
+            "Alert if negative share exceeds chain by (points)", 0, 30, 10,
+            key="rl_alert_threshold",
+        )
+        if branch_neg > chain_neg + threshold / 100:
+            st.warning(
+                f"**Above threshold.** {focus} is "
+                f"{(branch_neg - chain_neg) * 100:+.1f} pts vs the chain average "
+                f"(alert at +{threshold} pts). Prioritise this branch."
+            )
+        else:
+            st.caption(f"Within the +{threshold} pt threshold vs chain average.")
+
         ft = themes[themes["Branch"] == focus].sort_values("n_hits", ascending=False).head(6)
         if not ft.empty:
             fig = px.bar(
@@ -641,10 +787,37 @@ with tabs[1]:
                 "text/csv",
             )
 
+        report = [
+            f"ReviewLens — Branch report: {focus}",
+            f"Period: {start:%b %d, %Y} – {end:%b %d, %Y}",
+            f"Dataset: {meta.get('source_name', '—')}",
+            "",
+            f"Reviews: {len(fv):,}",
+            f"Negative share: {branch_neg:.1%} (chain {chain_neg:.1%}, "
+            f"{(branch_neg - chain_neg) * 100:+.1f} pts)",
+            f"Average rating: {fv['rating'].mean():.2f} ★ (chain {chain_rating:.2f})",
+            f"Branch complaints: {len(complaints[complaints['Branch'] == focus]):,}",
+            "",
+            "Top issues:",
+        ]
+        report += [f"- {r.theme_label}: {int(r.n_hits)} hits "
+                   f"({r.rate:.0%} of complaints, {r.lift:.1f}x chain)"
+                   for r in ft.itertuples()]
+        report += ["", "Latest negative reviews:"]
+        report += [f"- {r.review_date:%Y-%m-%d} ({r.rating}★): {str(r.text_clean)[:160]}"
+                   for r in recent.itertuples()] if not recent.empty else ["- none"]
+        st.download_button(
+            f"Download full branch report — {focus} (.txt)",
+            "\n".join(report).encode("utf-8"),
+            "reviewlens_branch_report.txt",
+            "text/plain",
+        )
+
 # ================================================================== 3. COMPLAINTS
-with tabs[2]:
+with tab_complaints:
     st.subheader("What customers complain about")
     note("Theme counts come from the complaint corpus of the selected branches.")
+    pri = pd.DataFrame()
     th = themes[themes["Branch"].isin(branches_in_view)]
     if th.empty:
         st.info("No complaint records for the selected branches.")
@@ -746,16 +919,97 @@ with tabs[2]:
                 },
             )
 
+    st.divider()
+    st.subheader("Theme trend over time")
+    note(
+        "Chain-wide monthly theme mentions. The monthly theme table is not stored per "
+        "branch, so the branch filter does not apply here; the date filter does."
+    )
+    monthly_themes = data["complaint_themes_month"]
+    mt_view = monthly_themes[
+        monthly_themes["month"].between(pd.Timestamp(start), pd.Timestamp(end))
+    ]
+    if mt_view.empty:
+        st.info("No monthly theme records in this date range.")
+    else:
+        fig = px.area(
+            mt_view, x="month", y="n_hits", color="theme_label",
+            color_discrete_sequence=CATEGORICAL,
+            labels={"month": "Month", "n_hits": "Theme mentions", "theme_label": "Theme"},
+        )
+        fig.update_traces(mode="lines")
+        st.plotly_chart(style_fig(fig, 360), width="stretch")
+
+    st.subheader("Action priority list")
+    note(
+        "Score = complaints × negative share × top-issue lift, each scaled to the "
+        "selected set. Higher means investigate sooner."
+    )
+    act = pri.copy() if not pri.empty else pd.DataFrame()
+    if act.empty:
+        st.info("No branch priority records for the selected branches.")
+    else:
+        max_c = max(float(act["n_complaints"].max()), 1)
+        max_neg = max(float(act["pct_negative"].max()), 1e-9)
+        act["Priority score"] = (
+            act["n_complaints"] / max_c
+            * act["pct_negative"] / max_neg
+            * act["top_issue_1_lift"].fillna(1)
+        )
+        action_map = {
+            "Missing item": "Audit packing checklist for missing items",
+            "Wrong order": "Review order accuracy and picking process",
+            "Late delivery": "Review dispatch times and rider handoff",
+            "Small portion": "Check portion standards with kitchen",
+            "Food quality": "Escalate to kitchen QA for consistency",
+            "Staff & service": "Coach staff on service recovery",
+            "Packaging": "Check packaging seals and container quality",
+            "Cold food": "Check holding temperatures and dispatch speed",
+            "Hygiene": "Immediate hygiene inspection",
+        }
+        act["Recommended action"] = act["top_issue_1"].map(
+            lambda t: action_map.get(t, f"Investigate {str(t).lower()} complaints")
+        )
+        act["pct_negative"] = act["pct_negative"] * 100
+        show_act = act[[
+            "Branch", "Priority score", "n_complaints", "pct_negative",
+            "top_issue_1", "top_issue_1_lift", "Recommended action",
+        ]].sort_values("Priority score", ascending=False)
+        st.dataframe(
+            show_act,
+            hide_index=True,
+            width="stretch",
+            column_config={
+                "Priority score": st.column_config.ProgressColumn(
+                    "Priority score", format="%.2f", min_value=0,
+                    max_value=float(show_act["Priority score"].max()),
+                ),
+                "n_complaints": st.column_config.NumberColumn("Complaints", format="%d"),
+                "pct_negative": st.column_config.NumberColumn("Negative %", format="%.1f%%"),
+                "top_issue_1_lift": st.column_config.NumberColumn(
+                    "Top issue vs chain", format="%.1f×"
+                ),
+            },
+        )
+        st.download_button(
+            "Download action priority list (CSV)",
+            show_act.to_csv(index=False).encode("utf-8-sig"),
+            "reviewlens_action_priority.csv",
+            "text/csv",
+        )
+
 # ================================================================== 4. REVIEWS
-with tabs[3]:
+with tab_reviews:
     st.subheader("Review explorer")
     note(
         "For QA: inspect individual reviews and compare the star-based label with the "
         "model's reading of the text."
     )
-    pred_map = predictions.set_index("uuid")["predicted"]
+    pred_index = predictions.set_index("uuid")
     qa_view = view.copy()
-    qa_view["Model"] = qa_view["uuid"].map(pred_map)
+    qa_view["Model"] = qa_view["uuid"].map(pred_index["predicted"])
+    qa_view["Confidence"] = qa_view["uuid"].map(pred_index["confidence"])
+    note("**Confidence** is the model's probability for its chosen label (test rows only).")
     mode = st.radio(
         "Review set",
         ["All reviews", "Label disagreements", "Rider-related", "Short reviews"],
@@ -790,6 +1044,7 @@ with tabs[3]:
                 "Stars": qa_view["rating"],
                 "Label": qa_view["sentiment"],
                 "Model": qa_view["Model"].fillna("—"),
+                "Confidence": qa_view["Confidence"],
                 "Review": qa_view["text_clean"],
             }
         ).sort_values("Date", ascending=False)
@@ -810,6 +1065,10 @@ with tabs[3]:
             column_config={
                 "Date": st.column_config.DatetimeColumn("Date", format="MMM D, YYYY h:mm A"),
                 "Stars": st.column_config.NumberColumn("Stars", format="%d ★"),
+                "Confidence": st.column_config.NumberColumn(
+                    "Confidence", format="%.0%",
+                    help="Model probability for its chosen label; blank for non-test reviews",
+                ),
                 "Review": st.column_config.TextColumn("Review text", width="large"),
             },
         )
@@ -819,9 +1078,36 @@ with tabs[3]:
             f"reviewlens_{mode.lower().replace(' ', '_')}.csv",
             "text/csv",
         )
+        st.download_button(
+            "Download full rows — all columns (CSV)",
+            qa_view.to_csv(index=False).encode("utf-8-sig"),
+            f"reviewlens_{mode.lower().replace(' ', '_')}_full.csv",
+            "text/csv",
+        )
+
+    with st.expander("Flag a review for the QA queue"):
+        options = qa_view["uuid"].tolist()
+        if not options:
+            st.info("No reviews available to flag under the current filters.")
+        else:
+            def label_for(u):
+                row = qa_view.loc[qa_view["uuid"].eq(u), "text_clean"]
+                return str(row.iat[0])[:70] if len(row) else u
+
+            pick = st.selectbox("Review", options, format_func=label_for, key="rl_flag_pick")
+            reason = st.selectbox(
+                "Reason",
+                ["Label disagreement", "Low confidence", "Rider-related", "Other"],
+                key="rl_flag_reason",
+            )
+            notes = st.text_input("Notes (optional)", key="rl_flag_notes")
+            if st.button("Add to QA queue", key="rl_add_flag"):
+                row = qa_view.loc[qa_view["uuid"].eq(pick)].iloc[0]
+                db.add_flag(pick, str(row["Branch"]), reason, notes)
+                st.success("Added to the QA queue. See Quality & Model → QA review queue.")
 
 # ================================================================== 5. QUALITY & MODEL
-with tabs[4]:
+with tab_quality:
     st.subheader("Data quality")
     note("Completeness and flag counts for the published dataset — the QA starting point.")
     q1, q2, q3, q4, q5 = st.columns(5)
@@ -970,8 +1256,104 @@ with tabs[4]:
         width="stretch",
     )
 
+    st.divider()
+    st.subheader("Low-confidence disagreements")
+    low = disagreements[disagreements["confidence"].fillna(1) < 0.5]
+    st.caption(
+        f"{len(low):,} of {len(disagreements):,} disagreements had model confidence "
+        "below 50% — these are the most worth a human look."
+    )
+    if not low.empty:
+        st.dataframe(
+            low[["Branch", "sentiment", "predicted", "confidence", "text_clean"]]
+            .sort_values("confidence"),
+            hide_index=True,
+            width="stretch",
+            column_config={
+                "sentiment": st.column_config.TextColumn("Label"),
+                "predicted": st.column_config.TextColumn("Model"),
+                "confidence": st.column_config.NumberColumn("Confidence", format="%.0%"),
+                "text_clean": st.column_config.TextColumn("Review", width="large"),
+            },
+        )
+
+    st.divider()
+    st.subheader("Per-branch confusion matrix")
+    qa_branches = sorted(predictions["Branch"].dropna().unique())
+    if qa_branches:
+        qa_branch = st.selectbox("Branch", qa_branches, key="rl_qa_branch")
+        bp = predictions[predictions["Branch"] == qa_branch]
+        cm = pd.crosstab(bp["sentiment"], bp["predicted"]).reindex(
+            index=SENTIMENTS, columns=SENTIMENTS, fill_value=0
+        )
+        st.caption(
+            f"{qa_branch} · {len(bp):,} test reviews · "
+            f"accuracy {(bp['sentiment'] == bp['predicted']).mean():.1%}"
+        )
+        cell_text = [[str(v) for v in row] for row in cm.values]
+        ramp = [[i / (len(RAMP) - 1), c] for i, c in enumerate(RAMP)]
+        fig = go.Figure(go.Heatmap(
+            z=cm.values,
+            x=[f"Pred {s}" for s in SENTIMENTS],
+            y=[f"Actual {s}" for s in SENTIMENTS],
+            text=cell_text, texttemplate="%{text}", textfont_color=NAVY,
+            colorscale=ramp, showscale=False, xgap=2, ygap=2,
+        ))
+        fig.update_yaxes(autorange="reversed")
+        fig.update_xaxes(side="top", showgrid=False)
+        st.plotly_chart(style_fig(fig, 280), width="stretch")
+
+    st.divider()
+    st.subheader("QA review queue")
+    open_flags = db.flags("open")
+    if open_flags.empty:
+        st.caption("No open flags. Flag a review from the Review Explorer tab.")
+    else:
+        st.dataframe(
+            open_flags[["id", "branch", "reason", "notes", "flagged_at"]],
+            hide_index=True,
+            width="stretch",
+        )
+        for flag in open_flags.itertuples():
+            left, right = st.columns([1, 1])
+            if left.button("Resolve", key=f"resolve_{flag.id}"):
+                db.set_flag_status(int(flag.id), "resolved")
+                st.rerun()
+            if right.button("Dismiss", key=f"dismiss_{flag.id}"):
+                db.delete_flag(int(flag.id))
+                st.rerun()
+
+    st.divider()
+    st.subheader("Dataset version comparison")
+    note("Latest published dataset versus the one before it, from the stored metric snapshots.")
+    versions = db.metrics_history(5)
+    if versions.empty:
+        st.info("No metric snapshots yet.")
+    else:
+        st.dataframe(
+            versions,
+            hide_index=True,
+            width="stretch",
+            column_config={
+                "negative_share": st.column_config.NumberColumn("Negative %", format="%.1f%%"),
+                "complaint_rate": st.column_config.NumberColumn("Complaint rate", format="%.1f%%"),
+                "avg_rating": st.column_config.NumberColumn("Avg rating", format="%.2f"),
+                "test_accuracy": st.column_config.NumberColumn("Accuracy", format="%.1f%%"),
+                "test_macro_f1": st.column_config.NumberColumn("Macro-F1", format="%.3f"),
+                "neutral_f1": st.column_config.NumberColumn("Neutral F1", format="%.3f"),
+            },
+        )
+        if len(versions) > 1:
+            cur, prev = versions.iloc[0], versions.iloc[1]
+            st.caption(
+                f"Change vs **{prev['source_name']}**: negative share "
+                f"{(cur['negative_share'] - prev['negative_share']) * 100:+.1f} pts · "
+                f"macro-F1 {cur['test_macro_f1'] - prev['test_macro_f1']:+.3f} · "
+                f"Neutral F1 {cur['neutral_f1'] - prev['neutral_f1']:+.3f}"
+            )
+
 # ================================================================== 6. DATA MANAGER
-with tabs[5]:
+with tab_data:
     st.subheader("Database status")
     if meta:
         m1, m2, m3, m4 = st.columns(4)
@@ -1025,6 +1407,8 @@ with tabs[5]:
                 st.code(result["log"][-6000:], language="text")
             st.session_state.pop("rl_upload_bytes", None)
             st.session_state.pop("rl_upload_name", None)
+            # Let the date picker re-initialise to the new dataset's bounds.
+            st.session_state.pop("rl_dates", None)
             st.cache_data.clear()
             st.rerun()
         except Exception as exc:

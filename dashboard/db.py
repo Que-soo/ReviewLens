@@ -15,6 +15,7 @@ from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pymysql
 
@@ -50,6 +51,8 @@ TABLES = {
         "word_count": "word_count", "is_short": "is_short",
         "rider_blamed": "rider_blamed", "branch_usable": "branch_usable",
         "predicted": "predicted", "correct": "correct",
+        "confidence": "confidence", "prob_negative": "prob_negative",
+        "prob_neutral": "prob_neutral", "prob_positive": "prob_positive",
     },
     "cv_results": {
         "rank": "rank", "config": "config", "vectorizer": "vectorizer",
@@ -93,12 +96,18 @@ TABLES = {
         "n_neutral": "n_neutral", "n_positive": "n_positive",
         "mean_rating": "mean_rating", "pct_negative": "pct_negative", "usable": "usable",
     },
+    "complaint_themes_month": {
+        "month": "month", "theme": "theme", "theme_label": "theme_label",
+        "n_hits": "n_hits", "n_complaints": "n_complaints", "rate": "rate",
+    },
 }
 
 DATE_COLUMNS = {
     "reviews": ["review_date"],
     "predictions": ["review_date"],
+    "complaint_themes_month": ["month"],
 }
+DATE_ONLY_COLUMNS = {"complaint_themes_month": ["month"]}
 BOOL_COLUMNS = {
     "reviews": ["is_short", "rider_blamed", "branch_attributable", "branch_usable"],
     "predictions": ["is_short", "rider_blamed", "branch_usable", "correct"],
@@ -182,7 +191,8 @@ def _prepare(table: str, frame: pd.DataFrame, mapping: dict) -> tuple[list[str],
     for col in DATE_COLUMNS.get(table, []):
         csv_col = mapping[col]
         dates = pd.to_datetime(out[csv_col], utc=True, errors="coerce")
-        out[csv_col] = dates.dt.strftime("%Y-%m-%d %H:%M:%S")
+        fmt = "%Y-%m-%d" if col in DATE_ONLY_COLUMNS.get(table, []) else "%Y-%m-%d %H:%M:%S"
+        out[csv_col] = dates.dt.strftime(fmt)
     for col in BOOL_COLUMNS.get(table, []):
         csv_col = mapping[col]
         out[csv_col] = out[csv_col].fillna(False).astype(bool)
@@ -200,6 +210,36 @@ def _prepare(table: str, frame: pd.DataFrame, mapping: dict) -> tuple[list[str],
     rows = [tuple(clean(v) for v in row)
             for row in out.itertuples(index=False, name=None)]
     return db_cols, rows
+
+
+def _dataset_metrics(tables: dict[str, pd.DataFrame], source_name: str) -> tuple:
+    """Snapshot of the dataset for current-vs-previous comparisons."""
+    reviews = tables["reviews"]
+    predictions = tables["predictions"]
+    negatives = reviews["sentiment"].eq("Negative")
+    complaints = (negatives & reviews["branch_attributable"].astype(bool)
+                  & reviews["branch_usable"].astype(bool))
+
+    actual, predicted = predictions["sentiment"], predictions["predicted"]
+    accuracy = float((actual == predicted).mean())
+    f1_by_class = {}
+    for label in ("Negative", "Neutral", "Positive"):
+        tp = int(((predicted == label) & (actual == label)).sum())
+        prec = tp / max(int((predicted == label).sum()), 1)
+        rec = tp / max(int((actual == label).sum()), 1)
+        f1_by_class[label] = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
+
+    return (
+        source_name,
+        datetime.now(),
+        len(reviews),
+        float(negatives.mean()),
+        float(reviews["rating"].mean()),
+        float(complaints.mean()),
+        accuracy,
+        float(np.mean(list(f1_by_class.values()))),
+        f1_by_class["Neutral"],
+    )
 
 
 def publish(tables: dict[str, pd.DataFrame], source_name: str, notes: str = "") -> None:
@@ -232,6 +272,12 @@ def publish(tables: dict[str, pd.DataFrame], source_name: str, notes: str = "") 
                     len(tables["predictions"]),
                     notes or None,
                 ),
+            )
+            cur.execute(
+                "INSERT INTO dataset_metrics (source_name, published_at, n_reviews, "
+                "negative_share, avg_rating, complaint_rate, test_accuracy, "
+                "test_macro_f1, neutral_f1) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                _dataset_metrics(tables, source_name),
             )
             cur.execute(
                 "INSERT INTO ingestion_log (source_name, finished_at, status, n_reviews, message) "
@@ -298,6 +344,45 @@ def history(limit: int = 10) -> pd.DataFrame:
     )
 
 
+def metrics_history(limit: int = 10) -> pd.DataFrame:
+    return query_df(
+        "SELECT source_name, published_at, n_reviews, negative_share, avg_rating, "
+        "complaint_rate, test_accuracy, test_macro_f1, neutral_f1 "
+        "FROM dataset_metrics ORDER BY published_at DESC LIMIT %s",
+        (limit,),
+    )
+
+
+def flags(status: str = "open") -> pd.DataFrame:
+    return query_df(
+        "SELECT id, uuid, branch, reason, notes, flagged_at, status "
+        "FROM review_flags WHERE status=%s ORDER BY flagged_at DESC",
+        (status,),
+    )
+
+
+def add_flag(uuid: str, branch: str, reason: str, notes: str = "") -> None:
+    with session() as c:
+        with c.cursor() as cur:
+            cur.execute(
+                "INSERT INTO review_flags (uuid, branch, reason, notes, flagged_at, status) "
+                "VALUES (%s, %s, %s, %s, %s, 'open')",
+                (uuid, branch, reason, notes or None, datetime.now()),
+            )
+
+
+def set_flag_status(flag_id: int, status: str) -> None:
+    with session() as c:
+        with c.cursor() as cur:
+            cur.execute("UPDATE review_flags SET status=%s WHERE id=%s", (status, flag_id))
+
+
+def delete_flag(flag_id: int) -> None:
+    with session() as c:
+        with c.cursor() as cur:
+            cur.execute("DELETE FROM review_flags WHERE id=%s", (flag_id,))
+
+
 def load_all() -> dict[str, pd.DataFrame] | None:
     """Load every table as DataFrames with the dashboard's expected columns.
 
@@ -323,4 +408,7 @@ def load_all() -> dict[str, pd.DataFrame] | None:
         .dt.tz_localize(None)
     )
     reviews["month"] = reviews["review_date"].dt.to_period("M").dt.to_timestamp()
+    monthly = data.get("complaint_themes_month")
+    if monthly is not None and not monthly.empty:
+        monthly["month"] = pd.to_datetime(monthly["month"])
     return data

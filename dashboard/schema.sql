@@ -40,8 +40,17 @@ CREATE TABLE IF NOT EXISTS predictions (
     rider_blamed  TINYINT(1)   NULL,
     branch_usable TINYINT(1)   NULL,
     predicted     VARCHAR(16)  NULL,
-    correct       TINYINT(1)   NULL
+    correct       TINYINT(1)   NULL,
+    confidence    DOUBLE       NULL,
+    prob_negative DOUBLE       NULL,
+    prob_neutral  DOUBLE       NULL,
+    prob_positive DOUBLE       NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE predictions ADD COLUMN IF NOT EXISTS confidence DOUBLE NULL;
+ALTER TABLE predictions ADD COLUMN IF NOT EXISTS prob_negative DOUBLE NULL;
+ALTER TABLE predictions ADD COLUMN IF NOT EXISTS prob_neutral DOUBLE NULL;
+ALTER TABLE predictions ADD COLUMN IF NOT EXISTS prob_positive DOUBLE NULL;
 
 CREATE TABLE IF NOT EXISTS cv_results (
     rank                 INT          NOT NULL,
@@ -127,6 +136,42 @@ CREATE TABLE IF NOT EXISTS branch_summary (
     mean_rating  DOUBLE       NULL,
     pct_negative DOUBLE       NULL,
     usable       TINYINT(1)   NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS complaint_themes_month (
+    month        DATE         NOT NULL,
+    theme        VARCHAR(64)  NOT NULL,
+    theme_label  VARCHAR(64)  NULL,
+    n_hits       INT          NULL,
+    n_complaints INT          NULL,
+    rate         DOUBLE       NULL,
+    PRIMARY KEY (month, theme)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- QA review queue: rows flagged by analysts, kept across app restarts.
+CREATE TABLE IF NOT EXISTS review_flags (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    uuid        VARCHAR(64)  NOT NULL,
+    branch      VARCHAR(255) NULL,
+    reason      VARCHAR(80)  NULL,
+    notes       TEXT         NULL,
+    flagged_at  DATETIME     NULL,
+    status      VARCHAR(20)  DEFAULT 'open',
+    KEY idx_flags_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- One row per publish, used for "current vs previous dataset" comparisons.
+CREATE TABLE IF NOT EXISTS dataset_metrics (
+    id               INT AUTO_INCREMENT PRIMARY KEY,
+    source_name      VARCHAR(255) NULL,
+    published_at     DATETIME     NULL,
+    n_reviews        INT          NULL,
+    negative_share   DOUBLE       NULL,
+    avg_rating       DOUBLE       NULL,
+    complaint_rate   DOUBLE       NULL,
+    test_accuracy    DOUBLE       NULL,
+    test_macro_f1    DOUBLE       NULL,
+    neutral_f1       DOUBLE       NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Additive migration for databases created by an earlier version of this file.

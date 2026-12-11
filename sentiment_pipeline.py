@@ -130,6 +130,7 @@ TEST_METRICS_JSON = EVALUATION_DIR / "test_metrics.json"
 TERMS_CHAIN_CSV = COMPLAINTS_DIR / "complaint_terms_chain.csv"
 TERMS_BRANCH_CSV = COMPLAINTS_DIR / "complaint_terms_branch.csv"
 THEMES_BRANCH_CSV = COMPLAINTS_DIR / "complaint_themes_branch.csv"
+THEMES_MONTH_CSV = COMPLAINTS_DIR / "complaint_themes_month.csv"
 BRANCH_PRIORITIES_CSV = COMPLAINTS_DIR / "branch_priorities.csv"
 
 
@@ -645,6 +646,22 @@ def step5_evaluate(model, best, train, test):
                     "text_clean", "word_count", "is_short", "rider_blamed",
                     "branch_usable"]].copy()
     pred_df["predicted"], pred_df["correct"] = pred, correct
+    # Confidence scores let QA see which disagreements were borderline. Some
+    # classifiers (e.g. LinearSVC) have no predict_proba -> leave as NaN.
+    prob_cols = {}
+    try:
+        if hasattr(model, "predict_proba"):
+            proba = model.predict_proba(X_test)
+            for i, label in enumerate(model.classes_):
+                prob_cols[f"prob_{str(label).lower()}"] = proba[:, i]
+            pred_df["confidence"] = proba.max(axis=1)
+    except (AttributeError, NotImplementedError):
+        pass
+    if "confidence" not in pred_df:
+        pred_df["confidence"] = np.nan
+    for label in LABELS:
+        col = f"prob_{str(label).lower()}"
+        pred_df[col] = prob_cols.get(col, np.nan)
     pred_df.to_csv(PREDICTIONS_CSV, index=False)
     TEST_METRICS_JSON.write_text(json.dumps({
         "config": best["config"],
@@ -866,6 +883,24 @@ def step6_complaints(complaints):
     theme_cols = list(THEMES)
     complaints["n_themes"] = complaints[theme_cols].sum(axis=1)
     chain_rate = complaints[theme_cols].mean()
+
+    # Monthly theme mix — gives complaints a time dimension so operations can
+    # see which issue is rising, not just that complaint volume rose.
+    monthly = complaints.copy()
+    monthly["month"] = (pd.to_datetime(monthly["review_date"], utc=True, errors="coerce")
+                        .dt.to_period("M").dt.to_timestamp())
+    month_hits = (
+        monthly.melt(id_vars="month", value_vars=theme_cols,
+                     var_name="theme", value_name="n_hits")
+        .groupby(["month", "theme"], as_index=False)["n_hits"].sum()
+    )
+    month_sizes = monthly.groupby("month").size().rename("n_complaints")
+    month_hits["n_complaints"] = month_hits["month"].map(month_sizes)
+    month_hits["rate"] = month_hits["n_hits"] / month_hits["n_complaints"]
+    month_hits["theme_label"] = month_hits["theme"].map(THEME_LABELS)
+    month_hits[["month", "theme", "theme_label", "n_hits", "n_complaints", "rate"]] \
+        .to_csv(THEMES_MONTH_CSV, index=False)
+
     by_branch = complaints.groupby("Branch")
     hits, sizes = by_branch[theme_cols].sum(), by_branch.size()
     rates = hits.div(sizes, axis=0)
