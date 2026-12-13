@@ -46,7 +46,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo Preparing the reviewlens database ...
+echo Preparing the reviewlens_manual database ...
 "%PY%" "%~dp0setup_database.py"
 if errorlevel 1 (
     echo.
@@ -57,7 +57,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo Starting the dashboard at http://localhost:8501 ...
+echo Starting the dashboard at http://localhost:8502 ...
 echo Close this window to stop the dashboard.
 echo.
-"%PY%" -m streamlit run "%APP%"
+"%PY%" -m streamlit run "%APP%" --server.port 8502

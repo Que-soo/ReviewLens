@@ -133,6 +133,10 @@ THEMES_BRANCH_CSV = COMPLAINTS_DIR / "complaint_themes_branch.csv"
 THEMES_MONTH_CSV = COMPLAINTS_DIR / "complaint_themes_month.csv"
 BRANCH_PRIORITIES_CSV = COMPLAINTS_DIR / "branch_priorities.csv"
 
+# This edition trains/tests on the text-only manual labels instead of star ratings.
+USE_MANUAL_LABELS = True
+MANUAL_LABELS_CSV = DATASET_DIR / "jollibee_all_manual_labeled.csv"
+
 
 def resolve_raw_dir():
     """data/raw/ if it holds the raw CSVs; otherwise kagglehub's cached download."""
@@ -311,6 +315,22 @@ def step2_build(restos, reviews):
     df = df[~spam].copy()
     print(f"Near-duplicate spam dropped (>= {SPAM_MIN_WORDS} words): {int(spam.sum()):,}")
 
+    # Use the text-only manual labels for training/testing/complaints whenever
+    # available. Anything not covered falls back to the star-rating label.
+    if USE_MANUAL_LABELS and MANUAL_LABELS_CSV.exists():
+        manual = pd.read_csv(MANUAL_LABELS_CSV, encoding="utf-8-sig")
+        label_map = manual.dropna(subset=["manual_label"]).set_index("uuid")["manual_label"]
+        matched = df["uuid"].map(label_map)
+        n_matched = int(matched.notna().sum())
+        print(f"\nManual text-only labels applied to {n_matched:,} of {len(df):,} reviews "
+              f"({n_matched / len(df):.1%}); the rest keep the star label.")
+        df["sentiment"] = matched.fillna(df["sentiment"])
+        df["label_source"] = np.where(matched.notna(), "Manual label", "Star rating")
+    else:
+        if USE_MANUAL_LABELS:
+            print(f"WARNING: {MANUAL_LABELS_CSV} not found — using star labels.")
+        df["label_source"] = "Star rating"
+
     branch_stats = df.groupby(["StoreId", "Branch", "City"]).agg(
         n_reviews=("uuid", "size"),
         n_negative=("sentiment", lambda s: (s == NEGATIVE).sum()),
@@ -331,7 +351,7 @@ def step2_build(restos, reviews):
     cols = ["uuid", "StoreId", "Brand", "Branch", "CompleteStoreName", "City", "FoodType",
             "review_date", "text_raw", "text_clean", "text_key", "word_count", "is_short",
             "rating", "sentiment", "rider_rating", "rider_blamed", "branch_attributable",
-            "branch_usable"]
+            "branch_usable", "label_source"]
     df[cols].to_csv(ALL_CSV, index=False, encoding="utf-8-sig")
     complaints[cols].to_csv(COMPLAINTS_CSV, index=False, encoding="utf-8-sig")
     branch_stats.to_csv(BRANCH_SUMMARY_CSV, index=False, encoding="utf-8-sig")
@@ -644,7 +664,7 @@ def step5_evaluate(model, best, train, test):
 
     pred_df = test[["uuid", "Branch", "City", "review_date", "rating", "sentiment", "text_raw",
                     "text_clean", "word_count", "is_short", "rider_blamed",
-                    "branch_usable"]].copy()
+                    "branch_usable", "label_source"]].copy()
     pred_df["predicted"], pred_df["correct"] = pred, correct
     # Confidence scores let QA see which disagreements were borderline. Some
     # classifiers (e.g. LinearSVC) have no predict_proba -> leave as NaN.

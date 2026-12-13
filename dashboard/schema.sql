@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS reviews (
     rider_blamed         TINYINT(1)   NULL,
     branch_attributable  TINYINT(1)   NULL,
     branch_usable        TINYINT(1)   NULL,
+    label_source         VARCHAR(40)  NULL,
     KEY idx_reviews_branch_date (branch, review_date),
     KEY idx_reviews_sentiment (sentiment)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -44,7 +45,8 @@ CREATE TABLE IF NOT EXISTS predictions (
     confidence    DOUBLE       NULL,
     prob_negative DOUBLE       NULL,
     prob_neutral  DOUBLE       NULL,
-    prob_positive DOUBLE       NULL
+    prob_positive DOUBLE       NULL,
+    label_source VARCHAR(40)   NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 ALTER TABLE predictions ADD COLUMN IF NOT EXISTS confidence DOUBLE NULL;
@@ -175,6 +177,8 @@ CREATE TABLE IF NOT EXISTS dataset_metrics (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Additive migration for databases created by an earlier version of this file.
+ALTER TABLE reviews ADD COLUMN IF NOT EXISTS label_source VARCHAR(40) NULL;
+ALTER TABLE predictions ADD COLUMN IF NOT EXISTS label_source VARCHAR(40) NULL;
 ALTER TABLE branch_summary ADD COLUMN IF NOT EXISTS n_neutral INT NULL;
 ALTER TABLE branch_summary ADD COLUMN IF NOT EXISTS n_positive INT NULL;
 ALTER TABLE branch_summary ADD COLUMN IF NOT EXISTS mean_rating DOUBLE NULL;

@@ -63,9 +63,14 @@ def build_workspace(frame: pd.DataFrame) -> Path:
     """Stage a minimal, self-contained copy of the pipeline in a temp folder."""
     root = WORK_ROOT / uuid.uuid4().hex
     (root / "data" / "raw").mkdir(parents=True)
+    (root / "output" / "02_dataset").mkdir(parents=True)
     (root / "81_lang_lexicon" / "sentiment-lexicons").mkdir(parents=True)
 
     shutil.copy2(PIPELINE, root / PIPELINE.name)
+    # Carry the manual labels into the isolated run so uploads also train on them.
+    manual = PROJECT / "output" / "02_dataset" / "jollibee_all_manual_labeled.csv"
+    if manual.exists():
+        shutil.copy2(manual, root / "output" / "02_dataset" / manual.name)
     for filename in (RAW_RESTOS, RAW_LEGACY):
         src = PROJECT / "data" / "raw" / filename
         if not src.exists():
@@ -151,5 +156,5 @@ def restore_bundled(progress=None) -> dict:
     tables = collect_outputs(PROJECT / "output")
     if progress:
         progress("Publishing to MySQL ...", 80)
-    db.publish(tables, "bundled pipeline outputs", "Restored from output/ by user")
-    return {"reviews": len(tables["reviews"]), "source_name": "bundled pipeline outputs"}
+    db.publish(tables, "manual-labeled pipeline outputs", "Restored from output/ by user")
+    return {"reviews": len(tables["reviews"]), "source_name": "manual-labeled pipeline outputs"}

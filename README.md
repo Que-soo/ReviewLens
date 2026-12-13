@@ -6,6 +6,13 @@ through the **Data Manager** tab: upload a CSV → the analytics pipeline reruns
 isolated workspace → the results replace the published dataset → the dashboard
 refreshes.
 
+**This edition uses the text-only manual labels** in
+`output/02_dataset/jollibee_all_manual_labeled.csv` for training, testing,
+complaints and every dashboard visual. Star ratings are only a fallback for
+reviews not covered by that file (currently 0 rows). It publishes to a separate
+database `reviewlens_manual` on port 8502, so the original star-labeled system
+is untouched.
+
 This file sits in the **project folder** (`Elective4---Sentiment-Analysis\`);
 all commands below assume you are in that folder.
 
@@ -55,7 +62,7 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m streamlit run dashboard\app.py
 ```
 
-Open **http://localhost:8501**.
+Open **http://localhost:8502**.
 
 **Important when sharing the folder:** do not copy `.venv`, `__pycache__`, or the
 XAMPP MySQL `data` directory. Each person creates their own environment and database;
@@ -71,9 +78,10 @@ From the top-level Elective4 folder, double-click
 
 1. Uses the project's `.venv` if present, otherwise the system `python`.
 2. Starts XAMPP MySQL if it is not already listening on port 3306.
-3. Creates `reviewlens` tables if needed and seeds the bundled dataset **only when
-   nothing is published** (an uploaded dataset is never overwritten on restart).
-4. Starts Streamlit at **http://localhost:8501**.
+3. Creates `reviewlens_manual` tables if needed and seeds the manual-labeled
+   dataset **only when nothing is published** (an uploaded dataset is never
+   overwritten on restart).
+4. Starts Streamlit at **http://localhost:8502**.
 
 Close the black console window to stop the dashboard.
 
@@ -90,7 +98,7 @@ If MySQL is already running from the XAMPP Control Panel, the launcher skips sta
 
 ## 4. Database in XAMPP / phpMyAdmin
 
-- **Database:** `reviewlens` (created automatically)
+- **Database:** `reviewlens_manual` (created automatically)
 - **Host:** `127.0.0.1`, **port:** `3306`
 - **User:** `root`, **password:** blank — XAMPP's default
 - phpMyAdmin: **http://localhost/phpmyadmin**
@@ -103,7 +111,7 @@ REVIEWLENS_DB_HOST      (default 127.0.0.1)
 REVIEWLENS_DB_PORT      (default 3306)
 REVIEWLENS_DB_USER      (default root)
 REVIEWLENS_DB_PASSWORD  (default empty)
-REVIEWLENS_DB_NAME      (default reviewlens)
+REVIEWLENS_DB_NAME      (default reviewlens_manual)
 ```
 
 | Table | Purpose |
@@ -125,7 +133,7 @@ REVIEWLENS_DB_NAME      (default reviewlens)
 which disagreements were borderline.
 
 `setup_database.py` creates all of these from `schema.sql`. You can also import
-`schema.sql` manually: phpMyAdmin → select `reviewlens` → **Import** → choose
+`schema.sql` manually: phpMyAdmin → select `reviewlens_manual` → **Import** → choose
 `Elective4---Sentiment-Analysis\dashboard\schema.sql`.
 
 **Editing data in phpMyAdmin:** changes appear in the dashboard on the next refresh,
@@ -179,9 +187,10 @@ In **Data Manager**:
    `StoreId`, `uuid`, `createdAt`, `text`, `overall` (optional: `rider`,
    `updatedAt`, `likeCount`). A preview is shown before processing.
 2. Click **Process & publish to dashboard**.
-3. Wait about 1–3 minutes. The pipeline re-filters Jollibee reviews, rebuilds labels,
-   retrains/selects the sentiment model, recomputes complaint themes and publishes
-   every table to MySQL in one transaction.
+3. Wait about 1–3 minutes. The pipeline re-filters Jollibee reviews, applies the
+   manual text-only labels by `uuid` (falling back to star labels only for rows
+   not in the manual file), retrains/selects the model, recomputes complaint
+   themes and publishes every table to MySQL in one transaction.
 4. The dashboard reruns with the new dataset; the date range resets to the new
    dataset's bounds, and the source name and timestamp appear in the sidebar and
    in the history table. Each publish also stores a metric snapshot so you can
@@ -206,7 +215,7 @@ To return to the bundled results, use **Restore bundled dataset** in Data Manage
 | Upload rejected as "not a raw Foodpanda reviews CSV" | Upload the raw export with the columns in §6, not a processed CSV |
 | Old numbers after editing MySQL | Click **Rerun** in Streamlit; cached data is keyed on `dataset_meta.uploaded_at` |
 | Date picker shows a stale range | Usually fixed automatically after an upload; otherwise click **Reset all filters** |
-| Port 8501 in use | Run with `--server.port 8502` |
+| Port 8502 in use | Run with `--server.port 8503` |
 
 ---
 
@@ -224,6 +233,11 @@ All paths below are relative to `Elective4---Sentiment-Analysis\` unless noted.
 | `setup_database.py` | Creates the database and seeds it from `output/` (use `--force` to replace) |
 | `ingest.py` | Upload validation, isolated pipeline run, publish/restore |
 | `START_SYSTEM.bat` | Portable launcher (uses `.venv` or system Python; `XAMPP_HOME` override) |
-| `../sentiment_pipeline.py` | The analytics pipeline, extended with confidence scores and a monthly theme table |
+| `../sentiment_pipeline.py` | The analytics pipeline, extended with manual-label override, confidence scores and a monthly theme table |
+| `../output/02_dataset/jollibee_all_manual_labeled.csv` | Source of training/testing labels (text-only, 6,287 rows) |
+
+The currently selected model is LinearSVC, which does not expose `predict_proba`,
+so the **confidence** column is blank in this edition. It still reports accuracy
+and confusion matrices normally.
 | `../output/06_complaints/complaint_themes_month.csv` | Generated monthly theme mix used by the trend chart |
 | `../requirements.txt` | Dependencies for the pipeline and dashboard |

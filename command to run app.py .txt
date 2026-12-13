@@ -1,11 +1,9 @@
-$py = "pytho.exe path//"
-& "START_SYSTEM.bat path"
+$py = "C:\Users\Jhay Manangan\OneDrive\Documents\Visual Studio Codies\Elective4\Elec4- Manual Labeled\.venv\Scripts\python.exe"
+& "C:\Users\Jhay Manangan\OneDrive\Documents\Visual Studio Codies\Elective4\Elec4- Manual Labeled\dashboard\START_SYSTEM.bat"
 & $py .\midterm_demonstration_.py
-& $py -m streamlit run .\dashboard\app.py
+& $py -m streamlit run .\dashboard\app.py --server.port 8503
 
---Sample
-
-$py = "C:\Users\Jhay Manangan\OneDrive\Documents\Visual Studio Codies\Elective4\Elective4---Sentiment-Analysis\.venv\Scripts\python.exe"
-& "C:\Users\Jhay Manangan\OneDrive\Documents\Visual Studio Codies\Elective4\Elective4---Sentiment-Analysis\dashboard\START_SYSTEM.bat"
-& $py .\midterm_demonstration_.py
-& $py -m streamlit run .\dashboard\app.py
+-- Or manually, from the project folder --
+cd "C:\Users\Jhay Manangan\OneDrive\Documents\Visual Studio Codies\Elective4\Elec4- Manual Labeled"
+.\.venv\Scripts\python.exe dashboard\setup_database.py
+.\.venv\Scripts\python.exe -m streamlit run dashboard\app.py --server.port 8503

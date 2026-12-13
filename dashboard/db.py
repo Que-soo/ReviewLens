@@ -22,7 +22,7 @@ import pymysql
 HERE = Path(__file__).resolve().parent
 SCHEMA_FILE = HERE / "schema.sql"
 
-DB_NAME = os.getenv("REVIEWLENS_DB_NAME", "reviewlens")
+DB_NAME = os.getenv("REVIEWLENS_DB_NAME", "reviewlens_manual")
 CONN = dict(
     host=os.getenv("REVIEWLENS_DB_HOST", "127.0.0.1"),
     port=int(os.getenv("REVIEWLENS_DB_PORT", "3306")),
@@ -42,7 +42,7 @@ TABLES = {
         "word_count": "word_count", "is_short": "is_short", "rating": "rating",
         "sentiment": "sentiment", "rider_rating": "rider_rating",
         "rider_blamed": "rider_blamed", "branch_attributable": "branch_attributable",
-        "branch_usable": "branch_usable",
+        "branch_usable": "branch_usable", "label_source": "label_source",
     },
     "predictions": {
         "uuid": "uuid", "branch": "Branch", "city": "City",
@@ -53,6 +53,7 @@ TABLES = {
         "predicted": "predicted", "correct": "correct",
         "confidence": "confidence", "prob_negative": "prob_negative",
         "prob_neutral": "prob_neutral", "prob_positive": "prob_positive",
+        "label_source": "label_source",
     },
     "cv_results": {
         "rank": "rank", "config": "config", "vectorizer": "vectorizer",

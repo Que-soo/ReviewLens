@@ -70,7 +70,7 @@ def main() -> None:
 
     print("Reading pipeline outputs ...")
     tables = collect_outputs()
-    db.publish(tables, "bundled pipeline outputs", "Seeded from output/ by setup_database.py")
+    db.publish(tables, "manual-labeled pipeline outputs", "Seeded from output/ by setup_database.py")
     print(f"Published {len(tables['reviews']):,} reviews to database `{db.DB_NAME}`.")
     print(db.meta())
 
