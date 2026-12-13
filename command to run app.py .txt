@@ -1,9 +1,11 @@
-$py = pytho.exe path/
+$py = "pytho.exe path//"
+& "START_SYSTEM.bat path"
 & $py .\midterm_demonstration_.py
 & $py -m streamlit run .\dashboard\app.py
 
 --Sample
 
 $py = "C:\Users\Jhay Manangan\OneDrive\Documents\Visual Studio Codies\Elective4\Elective4---Sentiment-Analysis\.venv\Scripts\python.exe"
+& "C:\Users\Jhay Manangan\OneDrive\Documents\Visual Studio Codies\Elective4\Elective4---Sentiment-Analysis\dashboard\START_SYSTEM.bat"
 & $py .\midterm_demonstration_.py
 & $py -m streamlit run .\dashboard\app.py

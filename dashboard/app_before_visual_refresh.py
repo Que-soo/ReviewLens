@@ -189,8 +189,7 @@ with st.sidebar:
         st.session_state["rl_usable"] = False
         st.rerun()
 
-    st.divider()
-    note("Database: `" + db.DB_NAME + "` on XAMPP MySQL • local access")
+    
 
 # Resolve a safe date window even while the user is mid-selection.
 if isinstance(date_range, (tuple, list)) and len(date_range) == 2:
