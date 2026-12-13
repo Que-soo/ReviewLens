@@ -10,7 +10,7 @@ refreshes.
 `output/02_dataset/jollibee_all_manual_labeled.csv` for training, testing,
 complaints and every dashboard visual. Star ratings are only a fallback for
 reviews not covered by that file (currently 0 rows). It publishes to a separate
-database `reviewlens_manual` on port 8502, so the original star-labeled system
+database `reviewlens_manual` on port 8503, so the original star-labeled system
 is untouched.
 
 This file sits in the **project folder** (`Elective4---Sentiment-Analysis\`);
@@ -62,7 +62,7 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m streamlit run dashboard\app.py
 ```
 
-Open **http://localhost:8502**.
+Open **http://localhost:8503**.
 
 **Important when sharing the folder:** do not copy `.venv`, `__pycache__`, or the
 XAMPP MySQL `data` directory. Each person creates their own environment and database;
@@ -81,7 +81,7 @@ From the top-level Elective4 folder, double-click
 3. Creates `reviewlens_manual` tables if needed and seeds the manual-labeled
    dataset **only when nothing is published** (an uploaded dataset is never
    overwritten on restart).
-4. Starts Streamlit at **http://localhost:8502**.
+4. Starts Streamlit at **http://localhost:8503**.
 
 Close the black console window to stop the dashboard.
 
@@ -215,7 +215,7 @@ To return to the bundled results, use **Restore bundled dataset** in Data Manage
 | Upload rejected as "not a raw Foodpanda reviews CSV" | Upload the raw export with the columns in §6, not a processed CSV |
 | Old numbers after editing MySQL | Click **Rerun** in Streamlit; cached data is keyed on `dataset_meta.uploaded_at` |
 | Date picker shows a stale range | Usually fixed automatically after an upload; otherwise click **Reset all filters** |
-| Port 8502 in use | Run with `--server.port 8503` |
+| Port 8503 in use | Run with `--server.port 8503` |
 
 ---
 

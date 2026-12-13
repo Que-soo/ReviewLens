@@ -60,4 +60,4 @@ echo.
 echo Starting the dashboard at http://localhost:8502 ...
 echo Close this window to stop the dashboard.
 echo.
-"%PY%" -m streamlit run "%APP%" --server.port 8502
+"%PY%" -m streamlit run "%APP%" --server.port 8503
