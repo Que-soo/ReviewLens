@@ -18,7 +18,7 @@ from sklearn.naive_bayes import MultinomialNB
 from sklearn.pipeline import FeatureUnion, Pipeline
 from sklearn.svm import LinearSVC
 
-pd.set_option("display.width", 160)  
+pd.set_option("display.width", 160) 
 
 # =============================================================================
 # SETTINGS  (every value the script uses is set here)

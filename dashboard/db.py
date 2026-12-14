@@ -53,6 +53,7 @@ TABLES = {
         "predicted": "predicted", "correct": "correct",
         "confidence": "confidence", "prob_negative": "prob_negative",
         "prob_neutral": "prob_neutral", "prob_positive": "prob_positive",
+        "is_test": "is_test",
     },
     "cv_results": {
         "rank": "rank", "config": "config", "vectorizer": "vectorizer",
@@ -110,7 +111,7 @@ DATE_COLUMNS = {
 DATE_ONLY_COLUMNS = {"complaint_themes_month": ["month"]}
 BOOL_COLUMNS = {
     "reviews": ["is_short", "rider_blamed", "branch_attributable", "branch_usable"],
-    "predictions": ["is_short", "rider_blamed", "branch_usable", "correct"],
+    "predictions": ["is_short", "rider_blamed", "branch_usable", "correct", "is_test"],
     "cv_results": ["in_proposed_grid", "is_best"],
     "complaint_themes_branch": ["notable"],
     "branch_priorities": ["top_issue_1_notable", "top_issue_2_notable"],
@@ -195,7 +196,8 @@ def _prepare(table: str, frame: pd.DataFrame, mapping: dict) -> tuple[list[str],
         out[csv_col] = dates.dt.strftime(fmt)
     for col in BOOL_COLUMNS.get(table, []):
         csv_col = mapping[col]
-        out[csv_col] = out[csv_col].fillna(False).astype(bool)
+        if csv_col in out.columns:
+            out[csv_col] = out[csv_col].fillna(False).astype(bool)
 
     out = out.where(pd.notna(out), None)
 

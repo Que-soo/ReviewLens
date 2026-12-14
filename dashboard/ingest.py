@@ -105,40 +105,30 @@ def run_pipeline(workspace: Path, progress=None) -> str:
 
 
 def ingest(data: bytes, source_name: str, progress=None, keep_workspace: bool = False) -> dict:
-    """Validate, process, and publish a new raw dataset. Returns a summary."""
-    import db
-    from setup_database import collect_outputs
+    """Append new reviews to the published corpus WITHOUT retraining."""
+    if str(PROJECT) not in sys.path:
+        sys.path.insert(0, str(PROJECT))
+    import incremental_publish
 
     if progress:
         progress("Reading and validating the uploaded CSV ...", 10)
     frame = read_upload(data)
     validate(frame)
-    raw_rows = len(frame)
 
     if progress:
-        progress("Staging an isolated workspace ...", 25)
-    workspace = build_workspace(frame)
-    try:
-        log = run_pipeline(workspace, progress)
-        if progress:
-            progress("Publishing results to MySQL ...", 88)
-        tables = collect_outputs(workspace / "output")
-        db.publish(tables, source_name, f"Uploaded raw CSV with {raw_rows:,} rows")
-        reviews = tables["reviews"]
-        return {
-            "source_name": source_name,
-            "raw_rows": raw_rows,
-            "reviews": len(reviews),
-            "test_rows": len(tables["predictions"]),
-            "branches": int(reviews["Branch"].nunique()),
-            "date_from": str(reviews["review_date"].min()),
-            "date_to": str(reviews["review_date"].max()),
-            "log": log,
-            "workspace": str(workspace) if keep_workspace else None,
-        }
-    finally:
-        if not keep_workspace:
-            shutil.rmtree(workspace, ignore_errors=True)
+        progress("Appending reviews with the saved model ...", 55)
+    result = incremental_publish.append_from_csv(data, source_name)
+    if progress:
+        progress("Publishing results to MySQL ...", 90)
+
+    return {
+        "source_name": source_name,
+        "raw_rows": result["raw_rows"],
+        "reviews": result["reviews"],
+        "test_rows": result["test_rows"],
+        "branches": result["branches"],
+        "log": result["log"],
+    }
 
 
 def restore_bundled(progress=None) -> dict:

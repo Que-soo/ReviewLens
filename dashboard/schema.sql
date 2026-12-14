@@ -44,13 +44,15 @@ CREATE TABLE IF NOT EXISTS predictions (
     confidence    DOUBLE       NULL,
     prob_negative DOUBLE       NULL,
     prob_neutral  DOUBLE       NULL,
-    prob_positive DOUBLE       NULL
+    prob_positive DOUBLE       NULL,
+    is_test       TINYINT(1)   NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 ALTER TABLE predictions ADD COLUMN IF NOT EXISTS confidence DOUBLE NULL;
 ALTER TABLE predictions ADD COLUMN IF NOT EXISTS prob_negative DOUBLE NULL;
 ALTER TABLE predictions ADD COLUMN IF NOT EXISTS prob_neutral DOUBLE NULL;
 ALTER TABLE predictions ADD COLUMN IF NOT EXISTS prob_positive DOUBLE NULL;
+ALTER TABLE predictions ADD COLUMN IF NOT EXISTS is_test TINYINT(1) NULL;
 
 CREATE TABLE IF NOT EXISTS cv_results (
     rank                 INT          NOT NULL,

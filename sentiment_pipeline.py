@@ -857,6 +857,24 @@ def step6_complaints(complaints):
     rule(f"STEP 6 - COMPLAINT EXTRACTION ({n_total:,} complaints, "
          f"{complaints['Branch'].nunique()} branches)")
 
+    if complaints.empty:
+        print("  No branch-attributable complaints in this upload — writing empty theme tables.")
+        pd.DataFrame(columns=["rank", "term", "n_words", "n_reviews", "count",
+                              "pct_reviews"]).to_csv(TERMS_CHAIN_CSV, index=False)
+        pd.DataFrame(columns=["Branch", "term", "n_words", "n_reviews", "count",
+                              "pct_reviews"]).to_csv(TERMS_BRANCH_CSV, index=False)
+        pd.DataFrame(columns=["Branch", "City", "n_complaints", "theme", "theme_label",
+                              "n_hits", "rate", "chain_rate", "lift", "notable"]) \
+            .to_csv(THEMES_BRANCH_CSV, index=False)
+        pd.DataFrame(columns=["month", "theme", "theme_label", "n_hits", "n_complaints",
+                              "rate"]).to_csv(THEMES_MONTH_CSV, index=False)
+        pd.DataFrame(columns=["Branch", "City", "n_complaints",
+                              "share_of_chain_complaints", "top_issue_1",
+                              "top_issue_1_rate", "top_issue_1_lift", "top_issue_1_notable",
+                              "top_issue_2", "top_issue_2_rate", "top_issue_2_lift",
+                              "top_issue_2_notable"]).to_csv(BRANCH_PRIORITIES_CSV, index=False)
+        return
+
     # Level 1 - term frequency, chain-wide and per branch.
     all_branch_words = frozenset().union(*map(branch_name_words, complaints["Branch"].unique()))
     chain = term_counts(texts, CHAIN_MIN_DF, CHAIN_NGRAM, all_branch_words).head(TOP_N_CHAIN)
@@ -872,7 +890,11 @@ def step6_complaints(complaints):
         terms["Branch"] = branch
         terms["pct_reviews"] = terms["n_reviews"] / len(grp)
         branch_terms.append(terms)
-    branch_terms = pd.concat(branch_terms)[["Branch", *TERM_COLUMNS, "pct_reviews"]]
+    branch_terms = (
+        pd.concat(branch_terms)[["Branch", *TERM_COLUMNS, "pct_reviews"]]
+        if branch_terms else
+        pd.DataFrame(columns=["Branch", *TERM_COLUMNS, "pct_reviews"])
+    )
     branch_terms.to_csv(TERMS_BRANCH_CSV, index=False)
 
     # Level 2 - themes, rate per branch, lift vs the chain.

@@ -189,7 +189,8 @@ with st.sidebar:
         st.session_state["rl_usable"] = False
         st.rerun()
 
-    
+    st.divider()
+
 
 # Resolve a safe date window even while the user is mid-selection.
 if isinstance(date_range, (tuple, list)) and len(date_range) == 2:
@@ -224,7 +225,6 @@ scope = (
 st.title("Customer Sentiment at a Glance")
 note(
     f"{scope} · {start:%b %d, %Y} – {end:%b %d, %Y} · "
-    f"{meta.get('source_name', 'dataset')}"
 )
 
 tabs = st.tabs(
@@ -792,18 +792,3 @@ with tabs[4]:
         st.dataframe(history, hide_index=True, width="stretch")
 
     st.divider()
-    st.subheader("Work with phpMyAdmin")
-    note(
-        "**Database:** `reviewlens` · **User:** `root` · **Password:** blank (XAMPP default). "
-        "Open http://localhost/phpmyadmin to inspect or edit the tables directly. "
-        "The dashboard reads these tables on every refresh, so changes appear immediately. "
-        "Tables: `reviews`, `predictions`, `cv_results`, `complaint_terms_chain`, "
-        "`complaint_terms_branch`, `complaint_themes_branch`, `branch_priorities`, "
-        "`branch_summary`, `dataset_meta`, `ingestion_log`."
-    )
-    st.download_button(
-        "Download all published reviews (CSV)",
-        reviews.to_csv(index=False).encode("utf-8-sig"),
-        "reviewlens_published_reviews.csv",
-        "text/csv",
-    )

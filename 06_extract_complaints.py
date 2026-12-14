@@ -187,6 +187,22 @@ def main():
     print(f"ReviewLens complaint extraction - {n_total:,} negative reviews, "
           f"{complaints['Branch'].nunique()} branches\n")
 
+    if complaints.empty:
+        print("No branch-attributable complaints — writing empty theme tables.")
+        pd.DataFrame(columns=["rank", "term", "n_words", "n_reviews", "count",
+                              "pct_reviews"]).to_csv(TERMS_CHAIN_CSV, index=False)
+        pd.DataFrame(columns=["Branch", "term", "n_words", "n_reviews", "count",
+                              "pct_reviews"]).to_csv(TERMS_BRANCH_CSV, index=False)
+        pd.DataFrame(columns=["Branch", "City", "n_complaints", "theme", "theme_label",
+                              "n_hits", "rate", "chain_rate", "lift", "notable"]) \
+            .to_csv(THEMES_BRANCH_CSV, index=False)
+        pd.DataFrame(columns=["Branch", "City", "n_complaints",
+                              "share_of_chain_complaints", "top_issue_1",
+                              "top_issue_1_rate", "top_issue_1_lift", "top_issue_1_notable",
+                              "top_issue_2", "top_issue_2_rate", "top_issue_2_lift",
+                              "top_issue_2_notable"]).to_csv(BRANCH_PRIORITIES_CSV, index=False)
+        return
+
     # ---------------------------------------------------- Level 1: chain terms
     # Branch names show up in complaints ("acacia lane branch") but aren't issues.
     name_words = lambda s: frozenset(tokenize(normalize(s)))
@@ -203,7 +219,12 @@ def main():
                         extra_stop=name_words(branch))
         t = t.head(TOP_N_BRANCH).assign(Branch=branch, pct_reviews=lambda d: d.n_reviews / len(grp))
         branch_terms.append(t)
-    pd.concat(branch_terms)[["Branch", "term", "n_words", "n_reviews", "count", "pct_reviews"]] \
+    branch_terms_df = (
+        pd.concat(branch_terms)
+        if branch_terms else
+        pd.DataFrame(columns=["term", "n_words", "n_reviews", "count", "pct_reviews"])
+    )
+    branch_terms_df[["Branch", "term", "n_words", "n_reviews", "count", "pct_reviews"]] \
         .to_csv(TERMS_BRANCH_CSV, index=False)
 
     # ---------------------------------------------------- Level 2: themes
