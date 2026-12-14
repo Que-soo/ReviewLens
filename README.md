@@ -9,9 +9,15 @@ refreshes.
 **This edition uses the text-only manual labels** in
 `output/02_dataset/jollibee_all_manual_labeled.csv` for training, testing,
 complaints and every dashboard visual. Star ratings are only a fallback for
-reviews not covered by that file (currently 0 rows). It publishes to a separate
-database `reviewlens_manual` on port 8503, so the original star-labeled system
-is untouched.
+reviews not covered by that file (currently 0 rows). `midterm_demonstration_.py`
+also trains/tests on that same manual-label file; the 99-row
+`label_check_sample_labeled.csv` is still used only for the star-vs-manual
+agreement report in Part 2. It publishes to a separate database
+a **central** database `reviewlens_central` on port 8503. It contains two
+published datasets — Jollibee (manual labels) and McDonald's (star labels) —
+and the sidebar **Brand / upload** selector switches every chart and filter
+between them. Uploading a CSV is NOT disabled: it replaces the currently
+selected dataset using the matching extractor.
 
 This file sits in the **project folder** (`Elective4---Sentiment-Analysis\`);
 all commands below assume you are in that folder.
@@ -78,9 +84,9 @@ From the top-level Elective4 folder, double-click
 
 1. Uses the project's `.venv` if present, otherwise the system `python`.
 2. Starts XAMPP MySQL if it is not already listening on port 3306.
-3. Creates `reviewlens_manual` tables if needed and seeds the manual-labeled
-   dataset **only when nothing is published** (an uploaded dataset is never
-   overwritten on restart).
+3. Creates `reviewlens_central` tables if needed and publishes both bundled
+   datasets (Jollibee manual-labeled and McDonald's). Use `--force` on
+   `dashboard/setup_central.py` to wipe and rebuild.
 4. Starts Streamlit at **http://localhost:8503**.
 
 Close the black console window to stop the dashboard.
@@ -98,7 +104,7 @@ If MySQL is already running from the XAMPP Control Panel, the launcher skips sta
 
 ## 4. Database in XAMPP / phpMyAdmin
 
-- **Database:** `reviewlens_manual` (created automatically)
+- **Database:** `reviewlens_central` (one database, many datasets)
 - **Host:** `127.0.0.1`, **port:** `3306`
 - **User:** `root`, **password:** blank — XAMPP's default
 - phpMyAdmin: **http://localhost/phpmyadmin**
@@ -111,7 +117,7 @@ REVIEWLENS_DB_HOST      (default 127.0.0.1)
 REVIEWLENS_DB_PORT      (default 3306)
 REVIEWLENS_DB_USER      (default root)
 REVIEWLENS_DB_PASSWORD  (default empty)
-REVIEWLENS_DB_NAME      (default reviewlens_manual)
+REVIEWLENS_DB_NAME      (default reviewlens_central)
 ```
 
 | Table | Purpose |
@@ -133,12 +139,12 @@ REVIEWLENS_DB_NAME      (default reviewlens_manual)
 which disagreements were borderline.
 
 `setup_database.py` creates all of these from `schema.sql`. You can also import
-`schema.sql` manually: phpMyAdmin → select `reviewlens_manual` → **Import** → choose
+`schema.sql` manually: phpMyAdmin → select `reviewlens_central` → **Import** → choose
 `Elective4---Sentiment-Analysis\dashboard\schema.sql`.
 
 **Editing data in phpMyAdmin:** changes appear in the dashboard on the next refresh,
-because the app reads MySQL on every run. `dataset_meta.uploaded_at` is the cache key;
-update it to force a refresh without restarting.
+because the app reads MySQL on every run. `datasets.published_at` is the cache key
+for the selected dataset; update it to force a refresh without restarting.
 
 ---
 
@@ -199,7 +205,8 @@ In **Data Manager**:
 The original `data/raw/` and `output/` folders are **never modified** — processing
 happens in a temporary workspace under `%TEMP%\reviewlens_ingest`.
 
-To return to the bundled results, use **Restore bundled dataset** in Data Manager.
+To return the **selected** dataset to its bundled results, use **Restore bundled
+dataset** in Data Manager. Other datasets stay untouched.
 
 ---
 
@@ -213,7 +220,7 @@ To return to the bundled results, use **Restore bundled dataset** in Data Manage
 | Connection refused / unknown database | MySQL not running, or credentials differ from XAMPP defaults (see §4) |
 | Launcher cannot find XAMPP | Set `XAMPP_HOME`, or start MySQL from the XAMPP Control Panel |
 | Upload rejected as "not a raw Foodpanda reviews CSV" | Upload the raw export with the columns in §6, not a processed CSV |
-| Old numbers after editing MySQL | Click **Rerun** in Streamlit; cached data is keyed on `dataset_meta.uploaded_at` |
+| Old numbers after editing MySQL | Click **Rerun** in Streamlit; cached data is keyed on `datasets.published_at` |
 | Date picker shows a stale range | Usually fixed automatically after an upload; otherwise click **Reset all filters** |
 | Port 8503 in use | Run with `--server.port 8503` |
 

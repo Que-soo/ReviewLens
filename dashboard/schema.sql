@@ -1,9 +1,22 @@
--- ReviewLens database schema (XAMPP / MariaDB 10.4+).
--- Import this in phpMyAdmin, or run dashboard/setup_database.py which does it for you.
--- All tables are InnoDB + utf8mb4 so Tagalog text (ñ, é, etc.) survives intact.
+-- ReviewLens CENTRAL database schema (XAMPP / MariaDB 10.4+).
+-- One database, many datasets. Every analytics row carries dataset_id, and the
+-- dashboard picks a dataset (brand + upload) from the sidebar.
+
+CREATE TABLE IF NOT EXISTS datasets (
+    id           INT AUTO_INCREMENT PRIMARY KEY,
+    brand        VARCHAR(80)  NOT NULL,
+    source_name  VARCHAR(255) NULL,
+    published_at DATETIME     NULL,
+    status       VARCHAR(20)  DEFAULT 'ready',
+    n_reviews    INT          NULL,
+    n_test       INT          NULL,
+    notes        TEXT         NULL,
+    KEY idx_datasets_brand (brand)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS reviews (
-    uuid                 VARCHAR(64)  NOT NULL PRIMARY KEY,
+    dataset_id           INT          NOT NULL,
+    uuid                 VARCHAR(64)  NOT NULL,
     store_id             VARCHAR(32)  NULL,
     brand                VARCHAR(64)  NULL,
     branch               VARCHAR(255) NOT NULL,
@@ -23,12 +36,14 @@ CREATE TABLE IF NOT EXISTS reviews (
     branch_attributable  TINYINT(1)   NULL,
     branch_usable        TINYINT(1)   NULL,
     label_source         VARCHAR(40)  NULL,
-    KEY idx_reviews_branch_date (branch, review_date),
-    KEY idx_reviews_sentiment (sentiment)
+    PRIMARY KEY (dataset_id, uuid),
+    KEY idx_reviews_branch_date (dataset_id, branch, review_date),
+    KEY idx_reviews_sentiment (dataset_id, sentiment)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS predictions (
-    uuid          VARCHAR(64)  NOT NULL PRIMARY KEY,
+    dataset_id    INT          NOT NULL,
+    uuid          VARCHAR(64)  NOT NULL,
     branch        VARCHAR(255) NULL,
     city          VARCHAR(255) NULL,
     review_date   DATETIME     NULL,
@@ -46,15 +61,12 @@ CREATE TABLE IF NOT EXISTS predictions (
     prob_negative DOUBLE       NULL,
     prob_neutral  DOUBLE       NULL,
     prob_positive DOUBLE       NULL,
-    label_source VARCHAR(40)   NULL
+    label_source  VARCHAR(40)  NULL,
+    PRIMARY KEY (dataset_id, uuid)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-ALTER TABLE predictions ADD COLUMN IF NOT EXISTS confidence DOUBLE NULL;
-ALTER TABLE predictions ADD COLUMN IF NOT EXISTS prob_negative DOUBLE NULL;
-ALTER TABLE predictions ADD COLUMN IF NOT EXISTS prob_neutral DOUBLE NULL;
-ALTER TABLE predictions ADD COLUMN IF NOT EXISTS prob_positive DOUBLE NULL;
-
 CREATE TABLE IF NOT EXISTS cv_results (
+    dataset_id           INT          NOT NULL,
     rank                 INT          NOT NULL,
     config               VARCHAR(200) NULL,
     vectorizer           VARCHAR(64)  NULL,
@@ -78,44 +90,49 @@ CREATE TABLE IF NOT EXISTS cv_results (
     fit_seconds          DOUBLE       NULL,
     in_proposed_grid     TINYINT(1)   NULL,
     is_best              TINYINT(1)   NULL,
-    PRIMARY KEY (rank)
+    PRIMARY KEY (dataset_id, rank)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS complaint_terms_chain (
-    rank        INT          NOT NULL PRIMARY KEY,
+    dataset_id  INT          NOT NULL,
+    rank        INT          NOT NULL,
     term        VARCHAR(255) NULL,
     n_words     INT          NULL,
     n_reviews   INT          NULL,
     count       INT          NULL,
-    pct_reviews DOUBLE       NULL
+    pct_reviews DOUBLE       NULL,
+    PRIMARY KEY (dataset_id, rank)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS complaint_terms_branch (
+    dataset_id  INT          NOT NULL,
     branch      VARCHAR(255) NOT NULL,
     term        VARCHAR(255) NULL,
     n_words     INT          NULL,
     n_reviews   INT          NULL,
     count       INT          NULL,
     pct_reviews DOUBLE       NULL,
-    KEY idx_terms_branch (branch)
+    KEY idx_ctb (dataset_id, branch)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS complaint_themes_branch (
+    dataset_id   INT          NOT NULL,
     branch       VARCHAR(255) NOT NULL,
     city         VARCHAR(255) NULL,
     n_complaints INT          NULL,
-    theme        VARCHAR(64)  NULL,
+    theme        VARCHAR(64)  NOT NULL,
     theme_label  VARCHAR(64)  NULL,
     n_hits       INT          NULL,
     rate         DOUBLE       NULL,
     chain_rate   DOUBLE       NULL,
     lift         DOUBLE       NULL,
     notable      TINYINT(1)   NULL,
-    KEY idx_themes_branch (branch)
+    KEY idx_ctheme (dataset_id, branch)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS branch_priorities (
-    branch                    VARCHAR(255) NOT NULL PRIMARY KEY,
+    dataset_id                INT          NOT NULL,
+    branch                    VARCHAR(255) NOT NULL,
     city                      VARCHAR(255) NULL,
     n_complaints              INT          NULL,
     share_of_chain_complaints DOUBLE       NULL,
@@ -126,84 +143,78 @@ CREATE TABLE IF NOT EXISTS branch_priorities (
     top_issue_2               VARCHAR(64)  NULL,
     top_issue_2_rate          DOUBLE       NULL,
     top_issue_2_lift          DOUBLE       NULL,
-    top_issue_2_notable       TINYINT(1)   NULL
+    top_issue_2_notable       TINYINT(1)   NULL,
+    PRIMARY KEY (dataset_id, branch)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS branch_summary (
-    branch       VARCHAR(255) NOT NULL PRIMARY KEY,
+    dataset_id   INT          NOT NULL,
+    branch       VARCHAR(255) NOT NULL,
     n_reviews    INT          NULL,
     n_negative   INT          NULL,
     n_neutral    INT          NULL,
     n_positive   INT          NULL,
     mean_rating  DOUBLE       NULL,
     pct_negative DOUBLE       NULL,
-    usable       TINYINT(1)   NULL
+    usable       TINYINT(1)   NULL,
+    PRIMARY KEY (dataset_id, branch)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS complaint_themes_month (
+    dataset_id   INT          NOT NULL,
     month        DATE         NOT NULL,
     theme        VARCHAR(64)  NOT NULL,
     theme_label  VARCHAR(64)  NULL,
     n_hits       INT          NULL,
     n_complaints INT          NULL,
     rate         DOUBLE       NULL,
-    PRIMARY KEY (month, theme)
+    PRIMARY KEY (dataset_id, month, theme)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- QA review queue: rows flagged by analysts, kept across app restarts.
-CREATE TABLE IF NOT EXISTS review_flags (
-    id          INT AUTO_INCREMENT PRIMARY KEY,
-    uuid        VARCHAR(64)  NOT NULL,
-    branch      VARCHAR(255) NULL,
-    reason      VARCHAR(80)  NULL,
-    notes       TEXT         NULL,
-    flagged_at  DATETIME     NULL,
-    status      VARCHAR(20)  DEFAULT 'open',
-    KEY idx_flags_status (status)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- One row per publish, used for "current vs previous dataset" comparisons.
 CREATE TABLE IF NOT EXISTS dataset_metrics (
-    id               INT AUTO_INCREMENT PRIMARY KEY,
-    source_name      VARCHAR(255) NULL,
-    published_at     DATETIME     NULL,
-    n_reviews        INT          NULL,
-    negative_share   DOUBLE       NULL,
-    avg_rating       DOUBLE       NULL,
-    complaint_rate   DOUBLE       NULL,
-    test_accuracy    DOUBLE       NULL,
-    test_macro_f1    DOUBLE       NULL,
-    neutral_f1       DOUBLE       NULL
+    id             INT AUTO_INCREMENT PRIMARY KEY,
+    dataset_id     INT          NOT NULL,
+    source_name    VARCHAR(255) NULL,
+    published_at   DATETIME     NULL,
+    n_reviews      INT          NULL,
+    negative_share DOUBLE       NULL,
+    avg_rating     DOUBLE       NULL,
+    complaint_rate DOUBLE       NULL,
+    test_accuracy  DOUBLE       NULL,
+    test_macro_f1  DOUBLE       NULL,
+    neutral_f1     DOUBLE       NULL,
+    KEY idx_metrics_dataset (dataset_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Additive migration for databases created by an earlier version of this file.
-ALTER TABLE reviews ADD COLUMN IF NOT EXISTS label_source VARCHAR(40) NULL;
-ALTER TABLE predictions ADD COLUMN IF NOT EXISTS label_source VARCHAR(40) NULL;
-ALTER TABLE branch_summary ADD COLUMN IF NOT EXISTS n_neutral INT NULL;
-ALTER TABLE branch_summary ADD COLUMN IF NOT EXISTS n_positive INT NULL;
-ALTER TABLE branch_summary ADD COLUMN IF NOT EXISTS mean_rating DOUBLE NULL;
-
--- One row describes the dataset currently published to the dashboard.
-CREATE TABLE IF NOT EXISTS dataset_meta (
-    id           TINYINT      NOT NULL PRIMARY KEY,
-    source_name  VARCHAR(255) NULL,
-    uploaded_at  DATETIME     NULL,
-    n_reviews    INT          NULL,
-    n_test       INT          NULL,
-    status       VARCHAR(20)  NULL,
-    notes        TEXT         NULL
+CREATE TABLE IF NOT EXISTS review_flags (
+    id         INT AUTO_INCREMENT PRIMARY KEY,
+    dataset_id INT          NOT NULL,
+    uuid       VARCHAR(64)  NOT NULL,
+    branch     VARCHAR(255) NULL,
+    reason     VARCHAR(80)  NULL,
+    notes      TEXT         NULL,
+    flagged_at DATETIME     NULL,
+    status     VARCHAR(20)  DEFAULT 'open',
+    KEY idx_flags (dataset_id, status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Append-only audit trail of every publish (upload or restore).
 CREATE TABLE IF NOT EXISTS ingestion_log (
-    id           INT AUTO_INCREMENT PRIMARY KEY,
-    source_name  VARCHAR(255) NULL,
-    finished_at  DATETIME     NULL,
-    status       VARCHAR(20)  NULL,
-    n_reviews    INT          NULL,
-    message      TEXT         NULL
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    dataset_id  INT          NULL,
+    source_name VARCHAR(255) NULL,
+    finished_at DATETIME     NULL,
+    status      VARCHAR(20)  NULL,
+    n_reviews   INT          NULL,
+    message     TEXT         NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO dataset_meta (id, source_name, uploaded_at, status)
-VALUES (1, 'not published', NULL, 'empty')
-ON DUPLICATE KEY UPDATE id = id;
+-- Bootstrap row for the legacy single-dataset helper (unused by the central app).
+CREATE TABLE IF NOT EXISTS dataset_meta (
+    id          TINYINT      NOT NULL PRIMARY KEY,
+    source_name VARCHAR(255) NULL,
+    uploaded_at DATETIME     NULL,
+    n_reviews   INT          NULL,
+    n_test      INT          NULL,
+    status      VARCHAR(20)  NULL,
+    notes       TEXT         NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

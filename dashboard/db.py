@@ -1,12 +1,11 @@
-"""MySQL/MariaDB data layer for ReviewLens.
+"""Central MySQL/MariaDB data layer for ReviewLens.
 
-The database is the source of truth for the dashboard: the Streamlit app reads
-through load_all(), and new datasets are made visible with publish().
+ONE database holds MANY datasets (one per brand/upload). Every analytics row is
+tagged with dataset_id; the dashboard selects a dataset from the sidebar and
+load_all(dataset_id) returns only that dataset's tables.
 
-Connection settings can be overridden with environment variables:
-    REVIEWLENS_DB_HOST, REVIEWLENS_DB_PORT, REVIEWLENS_DB_USER,
-    REVIEWLENS_DB_PASSWORD, REVIEWLENS_DB_NAME
-Defaults match a stock XAMPP install (root, no password, port 3306).
+Connection settings can be overridden with REVIEWLENS_DB_HOST/PORT/USER/
+PASSWORD/NAME. Default database: reviewlens_central.
 """
 from __future__ import annotations
 
@@ -22,7 +21,7 @@ import pymysql
 HERE = Path(__file__).resolve().parent
 SCHEMA_FILE = HERE / "schema.sql"
 
-DB_NAME = os.getenv("REVIEWLENS_DB_NAME", "reviewlens_manual")
+DB_NAME = os.getenv("REVIEWLENS_DB_NAME", "reviewlens_central")
 CONN = dict(
     host=os.getenv("REVIEWLENS_DB_HOST", "127.0.0.1"),
     port=int(os.getenv("REVIEWLENS_DB_PORT", "3306")),
@@ -32,7 +31,7 @@ CONN = dict(
     autocommit=False,
 )
 
-# DB column -> column name expected by dashboard/app.py (same as the CSVs).
+# DB column -> column name expected by the dashboard (same as the CSVs).
 TABLES = {
     "reviews": {
         "uuid": "uuid", "store_id": "StoreId", "brand": "Brand",
@@ -104,8 +103,7 @@ TABLES = {
 }
 
 DATE_COLUMNS = {
-    "reviews": ["review_date"],
-    "predictions": ["review_date"],
+    "reviews": ["review_date"], "predictions": ["review_date"],
     "complaint_themes_month": ["month"],
 }
 DATE_ONLY_COLUMNS = {"complaint_themes_month": ["month"]}
@@ -129,7 +127,6 @@ def connect(use_database: bool = True):
 
 @contextmanager
 def session(use_database: bool = True):
-    """Connection that always commits/rolls back and closes on exit."""
     conn = connect(use_database)
     try:
         yield conn
@@ -161,14 +158,11 @@ def ensure_database() -> None:
 
 
 def ensure_schema() -> None:
-    """Create the database and all tables. Safe to run repeatedly."""
     ensure_database()
     statements = [s.strip() for s in SCHEMA_FILE.read_text(encoding="utf-8").split(";")]
     with session() as c:
         with c.cursor() as cur:
             for stmt in statements:
-                # Strip leading comment lines before deciding whether a
-                # fragment is executable (the file documents each table).
                 clean = "\n".join(
                     line for line in stmt.splitlines()
                     if not line.strip().startswith("--")
@@ -177,16 +171,60 @@ def ensure_schema() -> None:
                     cur.execute(clean)
 
 
-# ------------------------------------------------------------------ publishing
-def _prepare(table: str, frame: pd.DataFrame, mapping: dict) -> tuple[list[str], list[tuple]]:
-    """Return DB-ready columns and rows: NaN -> None, datetimes -> naive UTC strings.
+def query_df(sql: str, params: tuple = ()) -> pd.DataFrame:
+    with session() as c:
+        with c.cursor() as cur:
+            cur.execute(sql, params)
+            columns = [col[0] for col in cur.description]
+            return pd.DataFrame(cur.fetchall(), columns=columns)
 
-    Columns absent from an older output file are simply skipped (their DB value
-    becomes NULL), so datasets produced by different pipeline revisions load.
-    """
+
+# ------------------------------------------------------------------ datasets
+def datasets() -> pd.DataFrame:
+    """All published datasets, newest first."""
+    return query_df(
+        "SELECT id, brand, source_name, published_at, status, n_reviews, n_test, notes "
+        "FROM datasets ORDER BY published_at DESC"
+    )
+
+
+def latest_dataset_id() -> int | None:
+    row = query_df("SELECT id FROM datasets ORDER BY published_at DESC LIMIT 1")
+    return int(row.iloc[0]["id"]) if not row.empty else None
+
+
+def meta(dataset_id: int | None = None) -> dict | None:
+    if dataset_id is None:
+        dataset_id = latest_dataset_id()
+    if dataset_id is None:
+        return None
+    df = query_df(
+        "SELECT id, brand, source_name, published_at, status, n_reviews, n_test, notes "
+        "FROM datasets WHERE id=%s", (dataset_id,)
+    )
+    return df.iloc[0].to_dict() if not df.empty else None
+
+
+def stamp(dataset_id: int | None = None) -> str:
+    if dataset_id is None:
+        dataset_id = latest_dataset_id()
+    if dataset_id is None:
+        return "empty"
+    df = query_df("SELECT published_at FROM datasets WHERE id=%s", (dataset_id,))
+    return str(df.iloc[0]["published_at"]) if not df.empty else "empty"
+
+
+def published(dataset_id: int | None = None) -> bool:
+    m = meta(dataset_id)
+    return bool(m and m["status"] == "ready")
+
+
+# ------------------------------------------------------------------ publishing
+def _prepare(table: str, frame: pd.DataFrame, mapping: dict,
+             dataset_id: int) -> tuple[list[str], list[tuple]]:
     pairs = [(col, csv) for col, csv in mapping.items() if csv in frame.columns]
-    db_cols = [pair[0] for pair in pairs]
-    csv_cols = [pair[1] for pair in pairs]
+    db_cols = ["dataset_id"] + [p[0] for p in pairs]
+    csv_cols = [p[1] for p in pairs]
     out = frame[csv_cols].copy()
 
     for col in DATE_COLUMNS.get(table, []):
@@ -196,7 +234,8 @@ def _prepare(table: str, frame: pd.DataFrame, mapping: dict) -> tuple[list[str],
         out[csv_col] = dates.dt.strftime(fmt)
     for col in BOOL_COLUMNS.get(table, []):
         csv_col = mapping[col]
-        out[csv_col] = out[csv_col].fillna(False).astype(bool)
+        if csv_col in out.columns:
+            out[csv_col] = out[csv_col].fillna(False).astype(bool)
 
     out = out.where(pd.notna(out), None)
 
@@ -208,82 +247,79 @@ def _prepare(table: str, frame: pd.DataFrame, mapping: dict) -> tuple[list[str],
         except (TypeError, ValueError):
             return value
 
-    rows = [tuple(clean(v) for v in row)
+    rows = [tuple([dataset_id] + [clean(v) for v in row])
             for row in out.itertuples(index=False, name=None)]
     return db_cols, rows
 
 
-def _dataset_metrics(tables: dict[str, pd.DataFrame], source_name: str) -> tuple:
-    """Snapshot of the dataset for current-vs-previous comparisons."""
+def _dataset_metrics(tables: dict[str, pd.DataFrame], dataset_id: int,
+                     source_name: str) -> tuple:
     reviews = tables["reviews"]
     predictions = tables["predictions"]
     negatives = reviews["sentiment"].eq("Negative")
     complaints = (negatives & reviews["branch_attributable"].astype(bool)
                   & reviews["branch_usable"].astype(bool))
-
     actual, predicted = predictions["sentiment"], predictions["predicted"]
     accuracy = float((actual == predicted).mean())
-    f1_by_class = {}
+    f1 = {}
     for label in ("Negative", "Neutral", "Positive"):
         tp = int(((predicted == label) & (actual == label)).sum())
         prec = tp / max(int((predicted == label).sum()), 1)
         rec = tp / max(int((actual == label).sum()), 1)
-        f1_by_class[label] = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
-
+        f1[label] = 2 * prec * rec / (prec + rec) if prec + rec else 0.0
     return (
-        source_name,
-        datetime.now(),
-        len(reviews),
-        float(negatives.mean()),
-        float(reviews["rating"].mean()),
-        float(complaints.mean()),
-        accuracy,
-        float(np.mean(list(f1_by_class.values()))),
-        f1_by_class["Neutral"],
+        dataset_id, source_name, datetime.now(), len(reviews),
+        float(negatives.mean()), float(reviews["rating"].mean()),
+        float(complaints.mean()), accuracy,
+        float(np.mean(list(f1.values()))), f1["Neutral"],
     )
 
 
-def publish(tables: dict[str, pd.DataFrame], source_name: str, notes: str = "") -> None:
-    """Replace the published dataset atomically and log the change.
-
-    `tables` must contain a DataFrame for every key in TABLES, with the CSV
-    column names (i.e. exactly what read_csv produces on the pipeline outputs).
-    """
+def publish(tables: dict[str, pd.DataFrame], source_name: str,
+            brand: str = "Unknown", notes: str = "",
+            dataset_id: int | None = None) -> int:
+    """Add a dataset (or replace an existing one) and return its dataset_id."""
     ensure_schema()
     conn = connect()
     try:
         with conn.cursor() as cur:
+            if dataset_id is None:
+                cur.execute(
+                    "INSERT INTO datasets (brand, source_name, published_at, status, "
+                    "n_reviews, n_test, notes) VALUES (%s,%s,%s,'ready',%s,%s,%s)",
+                    (brand, source_name, datetime.now(), len(tables["reviews"]),
+                     len(tables["predictions"]), notes or None),
+                )
+                dataset_id = int(cur.lastrowid)
+            else:
+                cur.execute(
+                    "UPDATE datasets SET brand=%s, source_name=%s, published_at=%s, "
+                    "status='ready', n_reviews=%s, n_test=%s, notes=%s WHERE id=%s",
+                    (brand, source_name, datetime.now(), len(tables["reviews"]),
+                     len(tables["predictions"]), notes or None, dataset_id),
+                )
+
             for table, mapping in TABLES.items():
-                frame = tables[table]
-                db_cols, rows = _prepare(table, frame, mapping)
-                cur.execute(f"DELETE FROM `{table}`")
+                cur.execute(f"DELETE FROM `{table}` WHERE dataset_id=%s", (dataset_id,))
+                db_cols, rows = _prepare(table, tables[table], mapping, dataset_id)
                 if rows:
                     placeholders = ", ".join(["%s"] * len(db_cols))
                     columns = ", ".join(f"`{c}`" for c in db_cols)
                     cur.executemany(
                         f"INSERT INTO `{table}` ({columns}) VALUES ({placeholders})", rows
                     )
+
+            cur.execute("DELETE FROM dataset_metrics WHERE dataset_id=%s", (dataset_id,))
             cur.execute(
-                "UPDATE dataset_meta SET source_name=%s, uploaded_at=%s, "
-                "n_reviews=%s, n_test=%s, status='ready', notes=%s WHERE id=1",
-                (
-                    source_name,
-                    datetime.now(),
-                    len(tables["reviews"]),
-                    len(tables["predictions"]),
-                    notes or None,
-                ),
+                "INSERT INTO dataset_metrics (dataset_id, source_name, published_at, "
+                "n_reviews, negative_share, avg_rating, complaint_rate, test_accuracy, "
+                "test_macro_f1, neutral_f1) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                _dataset_metrics(tables, dataset_id, source_name),
             )
             cur.execute(
-                "INSERT INTO dataset_metrics (source_name, published_at, n_reviews, "
-                "negative_share, avg_rating, complaint_rate, test_accuracy, "
-                "test_macro_f1, neutral_f1) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
-                _dataset_metrics(tables, source_name),
-            )
-            cur.execute(
-                "INSERT INTO ingestion_log (source_name, finished_at, status, n_reviews, message) "
-                "VALUES (%s, %s, %s, %s, %s)",
-                (source_name, datetime.now(), "ready", len(tables["reviews"]), notes or None),
+                "INSERT INTO ingestion_log (dataset_id, source_name, finished_at, "
+                "status, n_reviews, message) VALUES (%s,%s,%s,'ready',%s,%s)",
+                (dataset_id, source_name, datetime.now(), len(tables["reviews"]), notes or None),
             )
         conn.commit()
     except Exception:
@@ -291,84 +327,58 @@ def publish(tables: dict[str, pd.DataFrame], source_name: str, notes: str = "") 
         raise
     finally:
         conn.close()
+    return dataset_id
 
 
 # ------------------------------------------------------------------ reading
-def stamp() -> str:
-    """Cheap cache key: changes whenever a new dataset is published."""
-    try:
-        with session() as c:
-            with c.cursor() as cur:
-                cur.execute("SELECT uploaded_at FROM dataset_meta WHERE id=1")
-                row = cur.fetchone()
-                return str(row[0]) if row and row[0] else "empty"
-    except Exception:
-        return "unavailable"
-
-
-def published() -> bool:
-    with session() as c:
-        with c.cursor() as cur:
-            cur.execute("SELECT status FROM dataset_meta WHERE id=1")
-            row = cur.fetchone()
-            return bool(row and row[0] == "ready")
-
-
-def meta() -> dict | None:
-    cols = ["id", "source_name", "uploaded_at", "n_reviews", "n_test", "status", "notes"]
-    with session() as c:
-        with c.cursor() as cur:
-            cur.execute(
-                "SELECT `id`, `source_name`, `uploaded_at`, `n_reviews`, `n_test`, "
-                "`status`, `notes` FROM dataset_meta WHERE id=1"
-            )
-            row = cur.fetchone()
-    if not row:
-        return None
-    return dict(zip(cols, row))
-
-
-def query_df(sql: str, params: tuple = ()) -> pd.DataFrame:
-    """Run a SELECT and return a DataFrame without relying on SQLAlchemy."""
-    with session() as c:
-        with c.cursor() as cur:
-            cur.execute(sql, params)
-            columns = [col[0] for col in cur.description]
-            return pd.DataFrame(cur.fetchall(), columns=columns)
-
-
-def history(limit: int = 10) -> pd.DataFrame:
+def history(limit: int = 15, dataset_id: int | None = None) -> pd.DataFrame:
+    if dataset_id is None:
+        return query_df(
+            "SELECT source_name, finished_at, status, n_reviews, message "
+            "FROM ingestion_log ORDER BY finished_at DESC LIMIT %s", (limit,)
+        )
     return query_df(
         "SELECT source_name, finished_at, status, n_reviews, message "
-        "FROM ingestion_log ORDER BY finished_at DESC LIMIT %s",
-        (limit,),
+        "FROM ingestion_log WHERE dataset_id=%s ORDER BY finished_at DESC LIMIT %s",
+        (dataset_id, limit),
     )
 
 
-def metrics_history(limit: int = 10) -> pd.DataFrame:
+def metrics_history(limit: int = 10, dataset_id: int | None = None) -> pd.DataFrame:
+    if dataset_id is None:
+        return query_df(
+            "SELECT source_name, published_at, n_reviews, negative_share, avg_rating, "
+            "complaint_rate, test_accuracy, test_macro_f1, neutral_f1 "
+            "FROM dataset_metrics ORDER BY published_at DESC LIMIT %s", (limit,)
+        )
     return query_df(
         "SELECT source_name, published_at, n_reviews, negative_share, avg_rating, "
         "complaint_rate, test_accuracy, test_macro_f1, neutral_f1 "
-        "FROM dataset_metrics ORDER BY published_at DESC LIMIT %s",
-        (limit,),
+        "FROM dataset_metrics WHERE dataset_id=%s ORDER BY published_at DESC LIMIT %s",
+        (dataset_id, limit),
     )
 
 
-def flags(status: str = "open") -> pd.DataFrame:
+def flags(status: str = "open", dataset_id: int | None = None) -> pd.DataFrame:
+    if dataset_id is None:
+        dataset_id = latest_dataset_id()
     return query_df(
         "SELECT id, uuid, branch, reason, notes, flagged_at, status "
-        "FROM review_flags WHERE status=%s ORDER BY flagged_at DESC",
-        (status,),
+        "FROM review_flags WHERE status=%s AND dataset_id=%s ORDER BY flagged_at DESC",
+        (status, dataset_id),
     )
 
 
-def add_flag(uuid: str, branch: str, reason: str, notes: str = "") -> None:
+def add_flag(uuid: str, branch: str, reason: str, notes: str = "",
+             dataset_id: int | None = None) -> None:
+    if dataset_id is None:
+        dataset_id = latest_dataset_id()
     with session() as c:
         with c.cursor() as cur:
             cur.execute(
-                "INSERT INTO review_flags (uuid, branch, reason, notes, flagged_at, status) "
-                "VALUES (%s, %s, %s, %s, %s, 'open')",
-                (uuid, branch, reason, notes or None, datetime.now()),
+                "INSERT INTO review_flags (dataset_id, uuid, branch, reason, notes, "
+                "flagged_at, status) VALUES (%s,%s,%s,%s,%s,%s,'open')",
+                (dataset_id, uuid, branch, reason, notes or None, datetime.now()),
             )
 
 
@@ -384,29 +394,28 @@ def delete_flag(flag_id: int) -> None:
             cur.execute("DELETE FROM review_flags WHERE id=%s", (flag_id,))
 
 
-def load_all() -> dict[str, pd.DataFrame] | None:
-    """Load every table as DataFrames with the dashboard's expected columns.
-
-    Returns None when nothing has been published yet.
-    """
-    if not published():
+def load_all(dataset_id: int | None = None) -> dict[str, pd.DataFrame] | None:
+    """Load one dataset's tables as DataFrames with the dashboard's columns."""
+    if dataset_id is None:
+        dataset_id = latest_dataset_id()
+    if dataset_id is None or not published(dataset_id):
         return None
+
     data: dict[str, pd.DataFrame] = {}
     for table, mapping in TABLES.items():
         columns = ", ".join(f"`{col}`" for col in mapping)
-        df = query_df(f"SELECT {columns} FROM `{table}`")
+        df = query_df(
+            f"SELECT {columns} FROM `{table}` WHERE dataset_id=%s", (dataset_id,)
+        )
         df = df.rename(columns={db: csv for db, csv in mapping.items()})
         for col in BOOL_COLUMNS.get(table, []):
             df[col] = df[col].fillna(False).astype(bool)
         data[table] = df
 
-    # The dashboard treats review_date as UTC and displays Manila time. It is
-    # stored as naive UTC, so utc=True restores the correct timezone.
     reviews = data["reviews"]
     reviews["review_date"] = (
         pd.to_datetime(reviews["review_date"], utc=True)
-        .dt.tz_convert("Asia/Manila")
-        .dt.tz_localize(None)
+        .dt.tz_convert("Asia/Manila").dt.tz_localize(None)
     )
     reviews["month"] = reviews["review_date"].dt.to_period("M").dt.to_timestamp()
     monthly = data.get("complaint_themes_month")

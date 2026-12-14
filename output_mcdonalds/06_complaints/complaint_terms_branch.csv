@@ -1,0 +1,417 @@
+Branch,term,n_words,n_reviews,count,pct_reviews
+Agora,kulang order,2,6,6,0.03896103896103896
+Agora,1 hour,2,4,4,0.025974025974025976
+Agora,chicken fillet,2,3,3,0.01948051948051948
+Agora,happy meal,2,3,3,0.01948051948051948
+Agora,ice cream,2,3,3,0.01948051948051948
+Agora,ilang beses,2,3,3,0.01948051948051948
+Agora,missing item,2,3,3,0.01948051948051948
+Agora,mushroom pepper,2,3,3,0.01948051948051948
+Agora,orange juice,2,3,3,0.01948051948051948
+Agora,pepper steak,2,3,3,0.01948051948051948
+Agora,took long,2,3,3,0.01948051948051948
+Agora,walang gravy,2,3,3,0.01948051948051948
+Agora,wrong order,2,3,3,0.01948051948051948
+Agora,iced coffee,2,2,3,0.012987012987012988
+Agora,2nd time,2,2,2,0.012987012987012988
+Ayala Center Cebu,extra rice,2,5,5,0.04672897196261682
+Ayala Center Cebu,no gravy,2,5,5,0.04672897196261682
+Ayala Center Cebu,wrong order,2,5,5,0.04672897196261682
+Ayala Center Cebu,did not receive,3,3,3,0.028037383177570093
+Ayala Center Cebu,double check,2,3,3,0.028037383177570093
+Ayala Center Cebu,not receive,2,3,3,0.028037383177570093
+Ayala Center Cebu,order received,2,3,3,0.028037383177570093
+Ayala Center Cebu,ordered 2,2,3,3,0.028037383177570093
+Ayala Center Cebu,wrong order received,3,3,3,0.028037383177570093
+Ayala Center Cebu,iced coffee,2,2,4,0.018691588785046728
+Ayala Center Cebu,coke float,2,2,3,0.018691588785046728
+Ayala Center Cebu,large fries,2,2,3,0.018691588785046728
+Ayala Center Cebu,regular size,2,2,3,0.018691588785046728
+Ayala Center Cebu,1 large,2,2,2,0.018691588785046728
+Ayala Center Cebu,ala king,2,2,2,0.018691588785046728
+Baclaran,kulang burger,2,2,2,0.07142857142857142
+Baclaran,no gravy,2,2,2,0.07142857142857142
+Baclaran,walang gravy,2,2,2,0.07142857142857142
+Banaue Orthopedics,bagong luto,2,2,2,0.10526315789473684
+Banaue Orthopedics,extra rice,2,2,2,0.10526315789473684
+Banaue Orthopedics,hindi bagong,2,2,2,0.10526315789473684
+Banaue Orthopedics,hindi bagong luto,3,2,2,0.10526315789473684
+Buendia,shake fries,2,6,6,0.039735099337748346
+Buendia,shake shake,2,6,6,0.039735099337748346
+Buendia,wrong order,2,6,6,0.039735099337748346
+Buendia,shake shake fries,3,5,5,0.033112582781456956
+Buendia,pepper steak,2,4,5,0.026490066225165563
+Buendia,mushroom pepper,2,4,4,0.026490066225165563
+Buendia,mushroom pepper steak,3,4,4,0.026490066225165563
+Buendia,chicken fillet,2,3,3,0.019867549668874173
+Buendia,double check,2,3,3,0.019867549668874173
+Buendia,french fries,2,3,3,0.019867549668874173
+Buendia,gave wrong,2,3,3,0.019867549668874173
+Buendia,missing order,2,3,3,0.019867549668874173
+Buendia,took long,2,3,3,0.019867549668874173
+Buendia,chicken small,2,2,3,0.013245033112582781
+Buendia,ala king,2,2,2,0.013245033112582781
+CSI Lucao,kulang order,2,5,5,0.10416666666666667
+CSI Lucao,shake shake,2,4,4,0.08333333333333333
+CSI Lucao,wrong order,2,4,4,0.08333333333333333
+CSI Lucao,shake fries,2,3,3,0.0625
+CSI Lucao,shake shake fries,3,3,3,0.0625
+CSI Lucao,ala king,2,2,2,0.041666666666666664
+CSI Lucao,chicken fillet,2,2,2,0.041666666666666664
+CSI Lucao,chicken mcdo,2,2,2,0.041666666666666664
+CSI Lucao,double check,2,2,2,0.041666666666666664
+CSI Lucao,extra rice,2,2,2,0.041666666666666664
+CSI Lucao,fries gave,2,2,2,0.041666666666666664
+CSI Lucao,mali binibigay,2,2,2,0.041666666666666664
+CSI Lucao,medium fries,2,2,2,0.041666666666666664
+CSI Lucao,rice order,2,2,2,0.041666666666666664
+CSI Lucao,small fries,2,2,2,0.041666666666666664
+Commerce Avenue,paper bag,2,4,4,0.037037037037037035
+Commerce Avenue,shake fries,2,4,4,0.037037037037037035
+Commerce Avenue,shake shake,2,4,4,0.037037037037037035
+Commerce Avenue,shake shake fries,3,4,4,0.037037037037037035
+Commerce Avenue,fries parang,2,3,3,0.027777777777777776
+Commerce Avenue,ice cream,2,3,3,0.027777777777777776
+Commerce Avenue,large fries,2,3,3,0.027777777777777776
+Commerce Avenue,looks like,2,3,3,0.027777777777777776
+Commerce Avenue,missing order,2,3,3,0.027777777777777776
+Commerce Avenue,cheese burger,2,2,3,0.018518518518518517
+Commerce Avenue,coffee vanilla,2,2,3,0.018518518518518517
+Commerce Avenue,bff fries,2,2,2,0.018518518518518517
+Commerce Avenue,coke float,2,2,2,0.018518518518518517
+Commerce Avenue,delivery high,2,2,2,0.018518518518518517
+Commerce Avenue,double cheeseburger,2,2,2,0.018518518518518517
+Concepcion Marikina,large fries,2,16,16,0.03800475059382423
+Concepcion Marikina,bff fries,2,12,12,0.028503562945368172
+Concepcion Marikina,chicken fillet,2,11,12,0.026128266033254157
+Concepcion Marikina,medium fries,2,10,10,0.023752969121140142
+Concepcion Marikina,ice cream,2,9,10,0.021377672209026127
+Concepcion Marikina,shake shake,2,9,9,0.021377672209026127
+Concepcion Marikina,kulang isang,2,8,9,0.019002375296912115
+Concepcion Marikina,1 hr,2,8,8,0.019002375296912115
+Concepcion Marikina,missing order,2,7,7,0.0166270783847981
+Concepcion Marikina,not hot,2,7,7,0.0166270783847981
+Concepcion Marikina,shake fries,2,7,7,0.0166270783847981
+Concepcion Marikina,ala king,2,6,6,0.014251781472684086
+Concepcion Marikina,crispy chicken,2,6,6,0.014251781472684086
+Concepcion Marikina,french fries,2,6,6,0.014251781472684086
+Concepcion Marikina,incomplete order,2,6,6,0.014251781472684086
+Cordova,took long,2,6,6,0.047619047619047616
+Cordova,ala king,2,4,4,0.031746031746031744
+Cordova,ordered 2,2,4,4,0.031746031746031744
+Cordova,wrong order,2,4,4,0.031746031746031744
+Cordova,1 hour,2,3,3,0.023809523809523808
+Cordova,bff fries,2,3,3,0.023809523809523808
+Cordova,happy meal,2,3,3,0.023809523809523808
+Cordova,large fries,2,3,3,0.023809523809523808
+Cordova,no rice,2,3,3,0.023809523809523808
+Cordova,prepare order,2,3,3,0.023809523809523808
+Cordova,2 pc,2,2,2,0.015873015873015872
+Cordova,breakfast order,2,2,2,0.015873015873015872
+Cordova,chicken fillet,2,2,2,0.015873015873015872
+Cordova,coffee no creamer,3,2,2,0.015873015873015872
+Cordova,creamer nor sugar,3,2,2,0.015873015873015872
+Dagupan,iced coffee,2,5,6,0.03731343283582089
+Dagupan,ice cream,2,4,4,0.029850746268656716
+Dagupan,shake shake,2,4,4,0.029850746268656716
+Dagupan,wrong order,2,4,4,0.029850746268656716
+Dagupan,fries soggy,2,3,3,0.022388059701492536
+Dagupan,like water,2,3,3,0.022388059701492536
+Dagupan,extra rice,2,2,4,0.014925373134328358
+Dagupan,ala king,2,2,3,0.014925373134328358
+Dagupan,chicken fillet,2,2,3,0.014925373134328358
+Dagupan,bagong luto,2,2,2,0.014925373134328358
+Dagupan,bbq powder,2,2,2,0.014925373134328358
+Dagupan,bff fries,2,2,2,0.014925373134328358
+Dagupan,burger mcdo,2,2,2,0.014925373134328358
+Dagupan,chicken sandwich,2,2,2,0.014925373134328358
+Dagupan,coffee float,2,2,2,0.014925373134328358
+Davao Bajada,ala king,2,6,6,0.03550295857988166
+Davao Bajada,shake shake,2,4,5,0.023668639053254437
+Davao Bajada,coke float,2,4,4,0.023668639053254437
+Davao Bajada,ice cream,2,4,4,0.023668639053254437
+Davao Bajada,iced coffee,2,4,4,0.023668639053254437
+Davao Bajada,no ketchup,2,4,4,0.023668639053254437
+Davao Bajada,received regular,2,4,4,0.023668639053254437
+Davao Bajada,regular fries,2,4,4,0.023668639053254437
+Davao Bajada,shake fries,2,4,4,0.023668639053254437
+Davao Bajada,shake shake fries,3,4,4,0.023668639053254437
+Davao Bajada,wrong order,2,4,4,0.023668639053254437
+Davao Bajada,coffee float,2,3,3,0.01775147928994083
+Davao Bajada,coke spilled,2,3,3,0.01775147928994083
+Davao Bajada,medium fries,2,3,3,0.01775147928994083
+Davao Bajada,no salt,2,3,3,0.01775147928994083
+EDSA Boni,wrong order,2,7,7,0.03954802259887006
+EDSA Boni,sobrang tagal,2,6,6,0.03389830508474576
+EDSA Boni,coke float,2,5,5,0.02824858757062147
+EDSA Boni,kulang order,2,5,5,0.02824858757062147
+EDSA Boni,iced coffee,2,4,4,0.022598870056497175
+EDSA Boni,shake shake,2,4,4,0.022598870056497175
+EDSA Boni,1 hr,2,3,3,0.01694915254237288
+EDSA Boni,butter syrup,2,3,3,0.01694915254237288
+EDSA Boni,fries soggy,2,3,3,0.01694915254237288
+EDSA Boni,ice cream,2,3,3,0.01694915254237288
+EDSA Boni,not hot,2,2,3,0.011299435028248588
+EDSA Boni,1 hour,2,2,2,0.011299435028248588
+EDSA Boni,1 pc,2,2,2,0.011299435028248588
+EDSA Boni,15 minutes,2,2,2,0.011299435028248588
+EDSA Boni,2 hours,2,2,2,0.011299435028248588
+JP Rizal Marikina,incomplete order,2,13,13,0.0391566265060241
+JP Rizal Marikina,kulang kulang,2,8,8,0.024096385542168676
+JP Rizal Marikina,shake fries,2,8,8,0.024096385542168676
+JP Rizal Marikina,shake shake,2,8,8,0.024096385542168676
+JP Rizal Marikina,missing order,2,7,7,0.02108433734939759
+JP Rizal Marikina,shake shake fries,3,7,7,0.02108433734939759
+JP Rizal Marikina,sobrang tagal,2,7,7,0.02108433734939759
+JP Rizal Marikina,wrong order,2,7,7,0.02108433734939759
+JP Rizal Marikina,chicken sandwich,2,6,7,0.018072289156626505
+JP Rizal Marikina,bff fries,2,6,6,0.018072289156626505
+JP Rizal Marikina,pepper steak,2,6,6,0.018072289156626505
+JP Rizal Marikina,iced coffee,2,5,6,0.015060240963855422
+JP Rizal Marikina,1 hour,2,5,5,0.015060240963855422
+JP Rizal Marikina,chicken fillet,2,5,5,0.015060240963855422
+JP Rizal Marikina,coke float,2,5,5,0.015060240963855422
+Koronadal,ala king,2,8,10,0.0380952380952381
+Koronadal,pepper steak,2,6,6,0.02857142857142857
+Koronadal,missing food,2,5,6,0.023809523809523808
+Koronadal,not complete,2,5,5,0.023809523809523808
+Koronadal,order not complete,3,5,5,0.023809523809523808
+Koronadal,ordered large,2,5,5,0.023809523809523808
+Koronadal,shake fries,2,5,5,0.023809523809523808
+Koronadal,shake shake,2,5,5,0.023809523809523808
+Koronadal,shake shake fries,3,5,5,0.023809523809523808
+Koronadal,chicken fillet,2,4,4,0.01904761904761905
+Koronadal,incomplete order,2,4,4,0.01904761904761905
+Koronadal,mcdonalds forgot,2,4,4,0.01904761904761905
+Koronadal,missing items,2,4,4,0.01904761904761905
+Koronadal,missing order,2,4,4,0.01904761904761905
+Koronadal,mushroom pepper,2,4,4,0.01904761904761905
+Madison,shake shake,2,3,4,0.039473684210526314
+Madison,ala king,2,3,3,0.039473684210526314
+Madison,chicken fillet,2,3,3,0.039473684210526314
+Madison,kulang order,2,3,3,0.039473684210526314
+Madison,shake fries,2,3,3,0.039473684210526314
+Madison,sobrang tagal,2,3,3,0.039473684210526314
+Madison,happy meal,2,2,4,0.02631578947368421
+Madison,ice cream,2,2,4,0.02631578947368421
+Madison,bbq powder,2,2,2,0.02631578947368421
+Madison,bff fries,2,2,2,0.02631578947368421
+Madison,late delivery,2,2,2,0.02631578947368421
+Madison,medium fries,2,2,2,0.02631578947368421
+Madison,napaka tagal,2,2,2,0.02631578947368421
+Madison,natapon drinks,2,2,2,0.02631578947368421
+Madison,shake shake fries,3,2,2,0.02631578947368421
+Malolos Bayan,shake shake,2,12,13,0.03934426229508197
+Malolos Bayan,medium fries,2,8,10,0.02622950819672131
+Malolos Bayan,kulang kulang,2,7,7,0.022950819672131147
+Malolos Bayan,shake fries,2,7,7,0.022950819672131147
+Malolos Bayan,shake shake fries,3,7,7,0.022950819672131147
+Malolos Bayan,bff fries,2,6,6,0.019672131147540985
+Malolos Bayan,fries order,2,6,6,0.019672131147540985
+Malolos Bayan,large fries,2,6,6,0.019672131147540985
+Malolos Bayan,no gravy,2,6,6,0.019672131147540985
+Malolos Bayan,fries parang,2,5,5,0.01639344262295082
+Malolos Bayan,incomplete order,2,5,5,0.01639344262295082
+Malolos Bayan,matigas fries,2,5,5,0.01639344262295082
+Malolos Bayan,walang gravy,2,5,5,0.01639344262295082
+Malolos Bayan,wrong order,2,5,5,0.01639344262295082
+Malolos Bayan,bbq sauce,2,4,5,0.013114754098360656
+Malolos South,shake shake,2,10,10,0.038314176245210725
+Malolos South,shake fries,2,9,9,0.034482758620689655
+Malolos South,ice cream,2,8,8,0.03065134099616858
+Malolos South,shake shake fries,3,8,8,0.03065134099616858
+Malolos South,wrong order,2,7,7,0.02681992337164751
+Malolos South,ala king,2,6,6,0.022988505747126436
+Malolos South,kulang order,2,5,5,0.019157088122605363
+Malolos South,walang fries,2,5,5,0.019157088122605363
+Malolos South,bff fries,2,4,4,0.01532567049808429
+Malolos South,coke float,2,4,4,0.01532567049808429
+Malolos South,extra rice,2,4,4,0.01532567049808429
+Malolos South,incomplete order,2,4,4,0.01532567049808429
+Malolos South,large fries,2,4,4,0.01532567049808429
+Malolos South,malamig fries,2,4,4,0.01532567049808429
+Malolos South,mcdo south,2,4,4,0.01532567049808429
+Maribago,ice cream,2,5,5,0.0364963503649635
+Maribago,bbq sauce,2,3,3,0.021897810218978103
+Maribago,chicken nuggets,2,3,3,0.021897810218978103
+Maribago,didnt receive,2,3,3,0.021897810218978103
+Maribago,no ice,2,3,3,0.021897810218978103
+Maribago,no ice cream,3,3,3,0.021897810218978103
+Maribago,ordered 2,2,3,3,0.021897810218978103
+Maribago,ordered large,2,3,3,0.021897810218978103
+Maribago,shake fries,2,3,3,0.021897810218978103
+Maribago,shake shake,2,3,3,0.021897810218978103
+Maribago,wrong order,2,3,3,0.021897810218978103
+Maribago,burger patty,2,2,2,0.014598540145985401
+Maribago,chicken sandwich,2,2,2,0.014598540145985401
+Maribago,crispy chicken,2,2,2,0.014598540145985401
+Maribago,double cheeseburger,2,2,2,0.014598540145985401
+Northgate Fastbytes,ala king,2,3,4,0.02912621359223301
+Northgate Fastbytes,incomplete order,2,3,3,0.02912621359223301
+Northgate Fastbytes,kulang order,2,3,3,0.02912621359223301
+Northgate Fastbytes,not good,2,3,3,0.02912621359223301
+Northgate Fastbytes,cheese burger,2,2,3,0.019417475728155338
+Northgate Fastbytes,coffee float,2,2,3,0.019417475728155338
+Northgate Fastbytes,1 hour,2,2,2,0.019417475728155338
+Northgate Fastbytes,2 hrs,2,2,2,0.019417475728155338
+Northgate Fastbytes,ala king sauce,3,2,2,0.019417475728155338
+Northgate Fastbytes,bbq sauce,2,2,2,0.019417475728155338
+Northgate Fastbytes,chicken nuggets,2,2,2,0.019417475728155338
+Northgate Fastbytes,coke float,2,2,2,0.019417475728155338
+Northgate Fastbytes,customer service,2,2,2,0.019417475728155338
+Northgate Fastbytes,double rice,2,2,2,0.019417475728155338
+Northgate Fastbytes,fries soggy,2,2,2,0.019417475728155338
+One Ecommerce,missing items,2,4,4,0.04878048780487805
+One Ecommerce,kulang order,2,3,3,0.036585365853658534
+One Ecommerce,missing item,2,3,3,0.036585365853658534
+One Ecommerce,didnt receive,2,2,2,0.024390243902439025
+One Ecommerce,drinks spilled,2,2,2,0.024390243902439025
+One Ecommerce,food cold,2,2,2,0.024390243902439025
+One Ecommerce,fries missing,2,2,2,0.024390243902439025
+One Ecommerce,gave wrong,2,2,2,0.024390243902439025
+One Ecommerce,gave wrong order,3,2,2,0.024390243902439025
+One Ecommerce,incomplete order,2,2,2,0.024390243902439025
+One Ecommerce,kulang isang,2,2,2,0.024390243902439025
+One Ecommerce,large fries,2,2,2,0.024390243902439025
+One Ecommerce,luma fries,2,2,2,0.024390243902439025
+One Ecommerce,missing 1,2,2,2,0.024390243902439025
+One Ecommerce,missing order,2,2,2,0.024390243902439025
+Ormoc,wrong order,2,5,5,0.05263157894736842
+Ormoc,chicken fillet,2,4,5,0.042105263157894736
+Ormoc,ala king,2,4,4,0.042105263157894736
+Ormoc,bbq flavor,2,4,4,0.042105263157894736
+Ormoc,iced coffee,2,3,3,0.031578947368421054
+Ormoc,order incomplete,2,3,3,0.031578947368421054
+Ormoc,1 pc,2,2,3,0.021052631578947368
+Ormoc,apple juice,2,2,3,0.021052631578947368
+Ormoc,3rd time,2,2,2,0.021052631578947368
+Ormoc,burger missing,2,2,2,0.021052631578947368
+Ormoc,food cold,2,2,2,0.021052631578947368
+Ormoc,inyong gravy,2,2,2,0.021052631578947368
+Ormoc,just plain,2,2,2,0.021052631578947368
+Ormoc,kulang order,2,2,2,0.021052631578947368
+Ormoc,large fries,2,2,2,0.021052631578947368
+Ormoc Cogon,shake fries,2,4,4,0.0392156862745098
+Ormoc Cogon,shake shake,2,4,4,0.0392156862745098
+Ormoc Cogon,mushroom pepper,2,3,3,0.029411764705882353
+Ormoc Cogon,no ketchup,2,3,3,0.029411764705882353
+Ormoc Cogon,shake shake fries,3,3,3,0.029411764705882353
+Ormoc Cogon,coke float,2,2,3,0.0196078431372549
+Ormoc Cogon,no mushroom,2,2,3,0.0196078431372549
+Ormoc Cogon,1 rice,2,2,2,0.0196078431372549
+Ormoc Cogon,2 burgers,2,2,2,0.0196078431372549
+Ormoc Cogon,ala king,2,2,2,0.0196078431372549
+Ormoc Cogon,apple fizz,2,2,2,0.0196078431372549
+Ormoc Cogon,bff fries,2,2,2,0.0196078431372549
+Ormoc Cogon,didnt receive,2,2,2,0.0196078431372549
+Ormoc Cogon,dont know,2,2,2,0.0196078431372549
+Ormoc Cogon,dont provide,2,2,2,0.0196078431372549
+Parkwood Pasig,chicken fillet,2,8,9,0.03669724770642202
+Parkwood Pasig,kulang kulang,2,6,6,0.027522935779816515
+Parkwood Pasig,coke float,2,5,5,0.022935779816513763
+Parkwood Pasig,kulang order,2,5,5,0.022935779816513763
+Parkwood Pasig,1 hr,2,4,4,0.01834862385321101
+Parkwood Pasig,ice cream,2,4,4,0.01834862385321101
+Parkwood Pasig,malamig fries,2,4,4,0.01834862385321101
+Parkwood Pasig,no gravy,2,4,4,0.01834862385321101
+Parkwood Pasig,no utensils,2,4,4,0.01834862385321101
+Parkwood Pasig,not following,2,4,4,0.01834862385321101
+Parkwood Pasig,shake fries,2,4,4,0.01834862385321101
+Parkwood Pasig,shake shake,2,4,4,0.01834862385321101
+Parkwood Pasig,shake shake fries,3,4,4,0.01834862385321101
+Parkwood Pasig,slow service,2,4,4,0.01834862385321101
+Parkwood Pasig,chicken nuggets,2,3,3,0.013761467889908258
+Quirino,kulang kulang,2,6,6,0.03896103896103896
+Quirino,shake fries,2,6,6,0.03896103896103896
+Quirino,shake shake,2,6,6,0.03896103896103896
+Quirino,shake shake fries,3,6,6,0.03896103896103896
+Quirino,mcdo quirino,2,5,5,0.032467532467532464
+Quirino,happy meal,2,4,5,0.025974025974025976
+Quirino,bff fries,2,4,4,0.025974025974025976
+Quirino,chicken sandwich,2,4,4,0.025974025974025976
+Quirino,crispy chicken,2,4,4,0.025974025974025976
+Quirino,kulang order,2,4,4,0.025974025974025976
+Quirino,large coffee,2,4,4,0.025974025974025976
+Quirino,missing order,2,4,4,0.025974025974025976
+Quirino,syrup butter,2,4,4,0.025974025974025976
+Quirino,wrong order,2,4,4,0.025974025974025976
+Quirino,bbq powder,2,3,3,0.01948051948051948
+Quirino Mabini,shake fries,2,5,6,0.07692307692307693
+Quirino Mabini,extra ketchup,2,4,4,0.06153846153846154
+Quirino Mabini,shake shake,2,3,4,0.046153846153846156
+Quirino Mabini,shake shake fries,3,3,4,0.046153846153846156
+Quirino Mabini,ala king,2,3,3,0.046153846153846156
+Quirino Mabini,bbq powder,2,3,3,0.046153846153846156
+Quirino Mabini,large fries,2,2,3,0.03076923076923077
+Quirino Mabini,butter syrup,2,2,2,0.03076923076923077
+Quirino Mabini,butter syrup pancake,3,2,2,0.03076923076923077
+Quirino Mabini,chicken fillet,2,2,2,0.03076923076923077
+Quirino Mabini,extra salt,2,2,2,0.03076923076923077
+Quirino Mabini,happy meal,2,2,2,0.03076923076923077
+Quirino Mabini,ordered 2,2,2,2,0.03076923076923077
+Quirino Mabini,syrup pancake,2,2,2,0.03076923076923077
+Robinsons Novaliches,alaking coke,2,2,2,0.11764705882352941
+Robinsons Novaliches,received alaking,2,2,2,0.11764705882352941
+Robinsons Novaliches,received alaking coke,3,2,2,0.11764705882352941
+Rockwell Ortigas,sulit busog,2,2,2,0.14285714285714285
+SPMC,kulang order,2,7,7,0.041666666666666664
+SPMC,extra rice,2,5,6,0.02976190476190476
+SPMC,mcdo spmc,2,4,4,0.023809523809523808
+SPMC,shake shake,2,4,4,0.023809523809523808
+SPMC,wrong order,2,4,4,0.023809523809523808
+SPMC,bff fries,2,3,3,0.017857142857142856
+SPMC,half cup,2,3,3,0.017857142857142856
+SPMC,incomplete order,2,3,3,0.017857142857142856
+SPMC,kulang isang,2,3,3,0.017857142857142856
+SPMC,medium coke,2,3,3,0.017857142857142856
+SPMC,ordered shake,2,3,3,0.017857142857142856
+SPMC,shake fries,2,3,3,0.017857142857142856
+SPMC,shake shake fries,3,3,3,0.017857142857142856
+SPMC,waited hour,2,3,3,0.017857142857142856
+SPMC,coke float,2,2,3,0.011904761904761904
+San Lorenzo Place,rice chicken,2,2,2,0.10526315789473684
+Shaw MG Tower,kulang kulang,2,4,4,0.046511627906976744
+Shaw MG Tower,fries malamig,2,3,3,0.03488372093023256
+Shaw MG Tower,kulang order,2,3,3,0.03488372093023256
+Shaw MG Tower,ala king,2,2,3,0.023255813953488372
+Shaw MG Tower,ice coffee,2,2,3,0.023255813953488372
+Shaw MG Tower,burger mcdo,2,2,2,0.023255813953488372
+Shaw MG Tower,chicken fillet,2,2,2,0.023255813953488372
+Shaw MG Tower,coffee float,2,2,2,0.023255813953488372
+Shaw MG Tower,coffee float ice,3,2,2,0.023255813953488372
+Shaw MG Tower,double check,2,2,2,0.023255813953488372
+Shaw MG Tower,float ice,2,2,2,0.023255813953488372
+Shaw MG Tower,float ice coffee,3,2,2,0.023255813953488372
+Shaw MG Tower,fries malamig matigas,3,2,2,0.023255813953488372
+Shaw MG Tower,kulang kulang order,3,2,2,0.023255813953488372
+Shaw MG Tower,malamig matigas,2,2,2,0.023255813953488372
+Valencia,wrong order,2,7,7,0.044585987261146494
+Valencia,kulang order,2,4,4,0.025477707006369428
+Valencia,not following,2,4,4,0.025477707006369428
+Valencia,iced coffee,2,3,4,0.01910828025477707
+Valencia,akong order,2,3,3,0.01910828025477707
+Valencia,chicken fillet,2,3,3,0.01910828025477707
+Valencia,fudge sundae,2,3,3,0.01910828025477707
+Valencia,happy meal,2,3,3,0.01910828025477707
+Valencia,hot fudge,2,3,3,0.01910828025477707
+Valencia,hot fudge sundae,3,3,3,0.01910828025477707
+Valencia,mushroom pepper,2,3,3,0.01910828025477707
+Valencia,not complete,2,3,3,0.01910828025477707
+Valencia,ordered 2,2,3,3,0.01910828025477707
+Valencia,pepper steak,2,3,3,0.01910828025477707
+Valencia,regular fries,2,3,3,0.01910828025477707
+Venice Grand Canal,kulang order,2,3,3,0.03409090909090909
+Venice Grand Canal,shake fries,2,3,3,0.03409090909090909
+Venice Grand Canal,burger not order,3,2,2,0.022727272727272728
+Venice Grand Canal,customer service,2,2,2,0.022727272727272728
+Venice Grand Canal,incomplete order,2,2,2,0.022727272727272728
+Venice Grand Canal,kulang 2,2,2,2,0.022727272727272728
+Venice Grand Canal,large fries,2,2,2,0.022727272727272728
+Venice Grand Canal,missing item,2,2,2,0.022727272727272728
+Venice Grand Canal,missing order,2,2,2,0.022727272727272728
+Venice Grand Canal,mushroom pepper,2,2,2,0.022727272727272728
+Venice Grand Canal,mushroom pepper steak,3,2,2,0.022727272727272728
+Venice Grand Canal,niyo grabe,2,2,2,0.022727272727272728
+Venice Grand Canal,no gravy,2,2,2,0.022727272727272728
+Venice Grand Canal,no ketchup,2,2,2,0.022727272727272728
+Venice Grand Canal,pepper steak,2,2,2,0.022727272727272728

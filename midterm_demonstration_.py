@@ -18,7 +18,17 @@ from sklearn.naive_bayes import MultinomialNB
 from sklearn.pipeline import FeatureUnion, Pipeline
 from sklearn.svm import LinearSVC
 
-pd.set_option("display.width", 160)  
+pd.set_option("display.width", 160)
+
+
+def read_any_csv(path, **kwargs):
+    """Read a CSV saved by Excel/Pandas/Notepad with any common Windows encoding."""
+    for encoding in ("utf-8-sig", "utf-8", "cp1252", "latin-1"):
+        try:
+            return pd.read_csv(path, encoding=encoding, **kwargs)
+        except UnicodeDecodeError:
+            continue
+    raise RuntimeError(f"Could not decode {path}")
 
 # =============================================================================
 # SETTINGS  (every value the script uses is set here)
@@ -55,7 +65,10 @@ LEXICON_DIR = PROJECT_DIR / "81_lang_lexicon" / "sentiment-lexicons"
 TL_POSITIVE_FILE = LEXICON_DIR / "positive_words_tl.txt"
 TL_NEGATIVE_FILE = LEXICON_DIR / "negative_words_tl.txt"
 
-# Manual label check: 99 reviews (33 per class) labelled by hand from the text only.
+# Text-only manual labels used as the target variable in this edition.
+USE_MANUAL_LABELS = True
+MANUAL_LABEL_SHEET = PROJECT_DIR / "output" / "02_dataset" / "jollibee_all_manual_labeled.csv"
+# 99-review audit sheet (33 per class), kept for the star-vs-manual agreement report.
 LABEL_SHEET = PROJECT_DIR / "output" / "02_dataset" / "label_check_sample_labeled.csv"
 
 
@@ -141,6 +154,24 @@ df = df[df["rating"].notna()].copy()
 df["sentiment"] = df["rating"].map(to_sentiment)
 steps["Has a star rating"] = len(df)
 
+# This edition trains/tests on the text-only manual labels, not the star ratings.
+if USE_MANUAL_LABELS and MANUAL_LABEL_SHEET.exists():
+    manual_sheet = read_any_csv(MANUAL_LABEL_SHEET)
+    label_map = (manual_sheet.dropna(subset=["manual_label"])
+                 .set_index("uuid")["manual_label"]
+                 .astype(str).str.strip().str.capitalize())
+    matched = df["uuid"].map(label_map)
+    usable = matched.isin(LABELS)
+    n_matched = int(usable.sum())
+    print(f"\n  Applying text-only manual labels: {n_matched:,} of {len(df):,} "
+          f"reviews matched ({n_matched / max(len(df), 1):.1%}).")
+    df["label_source"] = np.where(usable, "Manual label", "Star rating")
+    df["sentiment"] = matched.where(usable, df["sentiment"])
+else:
+    if USE_MANUAL_LABELS:
+        print(f"\n  WARNING: {MANUAL_LABEL_SHEET.name} not found - using star labels.")
+    df["label_source"] = "Star rating"
+
 # 4. Flags (kept, not deleted): rider-blamed complaints and very short reviews.
 df["rider_blamed"] = pd.to_numeric(df["rider"], errors="coerce") <= RIDER_BLAME_MAX_STAR
 df["text_clean"] = df["text"].map(clean_text)
@@ -219,6 +250,11 @@ else:
         print("    Rows = star label, columns = our label:")
         table = pd.crosstab(star, manual).reindex(index=LABELS, columns=LABELS, fill_value=0)
         print("    " + table.to_string().replace("\n", "\n    "))
+
+print(f"\n  Training/testing labels in this edition come from "
+      f"{MANUAL_LABEL_SHEET.name}: "
+      f"{int(df['label_source'].eq('Manual label').sum()):,} manual labels "
+      f"and {int(df['label_source'].eq('Star rating').sum()):,} star-label fallbacks.")
 
 
 
@@ -690,3 +726,11 @@ print(f"  >> {(priorities['lift'] > NOTABLE_LIFT).sum()} of {len(priorities)} br
 print("\n  Theme lift for the 12 branches with the most complaints (1.0 = chain average):")
 biggest = branch_size.sort_values(ascending=False).head(12).index
 print(lift.loc[biggest].round(2).to_string())
+
+# Keep output/midterm_demo/*.png in sync with this run's manual-labeled results.
+print("\n  Regenerating figures from the manual-labeled outputs ...")
+try:
+    import make_midterm_figures
+    make_midterm_figures.main()
+except Exception as exc:
+    print(f"  Figure generation failed: {exc}")

@@ -1,0 +1,27 @@
+{
+  "config": "TfidfVectorizer (1, 1) + LogisticRegression",
+  "vectorizer": "TfidfVectorizer",
+  "ngram_range": "(1, 1)",
+  "model": "LogisticRegression",
+  "selection": "best macro-F1 within the proposed 24-configuration grid",
+  "cv_macro_f1_mean": 0.5953822176559738,
+  "cv_macro_f1_std": 0.007396254076187011,
+  "cv_macro_precision_mean": 0.6074336910916744,
+  "cv_macro_recall_mean": 0.6048225653633067,
+  "cv_accuracy_mean": 0.682482171124895,
+  "lexicon_baselines": {
+    "AFINN lexicon (baseline)": {
+      "zero_score": 3716,
+      "no_known_words": 3627,
+      "n": 7039
+    },
+    "AFINN + Tagalog lexicon (baseline)": {
+      "zero_score": 2355,
+      "no_known_words": 2048,
+      "n": 7039
+    }
+  },
+  "n_train": 7039,
+  "cv_folds": 5,
+  "seed": 42
+}
